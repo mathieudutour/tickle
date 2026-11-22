@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addReminders, centre, openList, row, rowTitles } from "./helpers";
+import { addReminders, centre, openList, row, rowTitles, spaceKey } from "./helpers";
 
 test("two devices share a space: adding, moving, checking, and an agent's changes", async ({
   browser,
@@ -48,6 +48,29 @@ test("two devices share a space: adding, moving, checking, and an agent's change
   expect(call.ok()).toBe(true);
   await expect(b.locator(".toast")).toContainText("Hermes · Nouveau rappel : Rappel de l’agent");
   await expect.poll(() => rowTitles(a)).toContain("Rappel de l’agent");
+});
+
+test("reminders added while the space is being created reach the server", async ({ browser }) => {
+  const a = await (await browser.newContext()).newPage();
+  // The server takes its time creating the space: a reminder is added meanwhile, after the space was sent.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await a.route("**/api/spaces", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  await a.goto("/#liste=rappels");
+  await addReminders(a, ["Pain"]);
+  release();
+  const key = await spaceKey(a);
+
+  const b = await (await browser.newContext()).newPage();
+  await b.goto(`/#rejoindre=${key}`);
+  await b.getByRole("button", { name: "Rejoindre", exact: true }).click();
+  await b.keyboard.press("Escape");
+  await b.goto("/#liste=rappels");
+  await expect.poll(() => rowTitles(b)).toEqual(["Pain"]);
+  await expect.poll(() => rowTitles(a)).toEqual(["Pain"]);
 });
 
 test("pasting an invitation link in the settings joins its lists", async ({ browser }) => {

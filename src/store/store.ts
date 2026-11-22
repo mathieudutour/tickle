@@ -74,6 +74,8 @@ export class AppStore {
   private socket: WebSocket | null = null;
   private attempts = 0;
   private creating = false;
+  /** While the space is being created on the server: the space sent, and the changes made since, which aren't in it. */
+  private creatingWith: { space: Space; since: Envelope[] } | null = null;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private pingTimer?: ReturnType<typeof setInterval>;
   private pongTimer?: ReturnType<typeof setTimeout>;
@@ -119,10 +121,13 @@ export class AppStore {
   };
 
   dispatch = (action: SpaceAction) => {
+    const envelope: Envelope = { id: crypto.randomUUID(), action };
     if (!this.key) {
+      // Not on the server yet: the change goes into the space it will be created with. Once that's on its way, the
+      // change is also kept to send after it, as the server's copy won't have it.
       this.sync = { ...this.sync, confirmed: spaceReducer(this.sync.confirmed, action) };
+      this.creatingWith?.since.push(envelope);
     } else {
-      const envelope: Envelope = { id: crypto.randomUUID(), action };
       this.sync = { ...this.sync, pending: [...this.sync.pending, envelope] };
       if (this.connection === "online") this.send({ t: "act", ...envelope });
     }
@@ -135,18 +140,20 @@ export class AppStore {
   private async createSpace(): Promise<void> {
     if (this.key || this.creating) return;
     this.creating = true;
+    const creating = (this.creatingWith = { space: this.view, since: [] });
     try {
       const response = await fetch("/api/spaces", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ space: this.view }),
+        body: JSON.stringify({ space: creating.space }),
       });
       if (!response.ok) return;
       const { key, version } = (await response.json()) as { key: string; version: number };
       if (this.key) return;
       this.key = key;
       this.joined = true;
-      this.sync = { confirmed: visibleState(this.sync), version, pending: [] };
+      // What the server was sent is its first version; changes made since go to it next.
+      this.sync = { confirmed: creating.space, version, pending: creating.since };
       this.update();
       this.connect();
       void keepStorage();
@@ -154,6 +161,7 @@ export class AppStore {
       // Offline: tried again when the network comes back.
     } finally {
       this.creating = false;
+      this.creatingWith = null;
     }
   }
 
