@@ -319,7 +319,12 @@
 	}
 	var isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 	var isString = (value) => typeof value === "string";
-	var text = (value, max) => isString(value) ? value.slice(0, max) : "";
+	/** Lone halves of a surrogate pair (an emoji cut in two): JSON decoders other than JavaScript's reject them. */
+	var LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+	var isHighSurrogate = (code) => code >= 55296 && code <= 56319;
+	/** At most `max` UTF-16 units, without cutting an emoji in two. */
+	var cut = (value, max) => (value.length > max ? value.slice(0, isHighSurrogate(value.charCodeAt(max - 1)) ? max - 1 : max) : value).replace(LONE_SURROGATE, "�");
+	var text = (value, max) => isString(value) ? cut(value, max) : "";
 	var finite = (value, fallback = 0) => typeof value === "number" && Number.isFinite(value) ? value : fallback;
 	var asDue = (value) => isObject(value) && isDate(value.date) ? {
 		date: value.date,
@@ -336,7 +341,7 @@
 		2,
 		3
 	].includes(value) ? value : 0;
-	var asTags = (value) => Array.isArray(value) ? [...new Set(value.filter(isString).map((t) => t.trim().replace(/^#/, "").slice(0, 40)).filter(Boolean))].slice(0, 20) : [];
+	var asTags = (value) => Array.isArray(value) ? [...new Set(value.filter(isString).map((t) => cut(t.trim().replace(/^#/, ""), 40)).filter(Boolean))].slice(0, 20) : [];
 	function asList(value) {
 		if (!isObject(value) || !isString(value.id) || !value.id) return void 0;
 		return {
@@ -788,7 +793,10 @@
 			pending: []
 		}
 	};
-	var effects = (outbox = [], extra = {}) => JSON.stringify({
+	/** Everything Swift decodes goes through here: text from other devices or older versions may hold half an emoji,
+	* which Swift's JSON decoder rejects (and with it the whole space). */
+	var json = (value) => JSON.stringify(value, (_, v) => typeof v === "string" ? cut(v, v.length) : v);
+	var effects = (outbox = [], extra = {}) => json({
 		outbox,
 		...extra
 	});
@@ -811,7 +819,7 @@
 	}
 	function persisted() {
 		const { key, joined, sync } = state;
-		return JSON.stringify({
+		return json({
 			space: sync.confirmed,
 			sync: key ? {
 				key,
@@ -822,7 +830,7 @@
 		});
 	}
 	/** What the device shows, and how it stands with the server. */
-	var snapshot = () => JSON.stringify({
+	var snapshot = () => json({
 		space: visibleState(state.sync),
 		key: state.key,
 		joined: state.joined,
@@ -830,20 +838,25 @@
 	});
 	function dispatch(action, id) {
 		const parsed = JSON.parse(action);
+		const envelope = {
+			id,
+			action: parsed
+		};
 		if (!state.key) {
+			const { creating } = state;
 			state = {
 				...state,
 				sync: {
 					...state.sync,
 					confirmed: spaceReducer(state.sync.confirmed, parsed)
-				}
+				},
+				...creating ? { creating: {
+					...creating,
+					since: [...creating.since, envelope]
+				} } : {}
 			};
 			return effects();
 		}
-		const envelope = {
-			id,
-			action: parsed
-		};
 		state = {
 			...state,
 			sync: {
@@ -888,17 +901,31 @@
 		return effects(outbox);
 	}
 	/** The space this device starts on the server with, when it has none yet. */
-	var spaceToCreate = () => JSON.stringify(visibleState(state.sync));
-	/** The server created the space. Changes made meanwhile are in it. */
+	function spaceToCreate() {
+		const space = visibleState(state.sync);
+		state = {
+			...state,
+			creating: {
+				space,
+				since: []
+			}
+		};
+		return json(space);
+	}
+	/** The server created the space: what it was sent is its first version, and changes made since go to it next. */
 	function created(key, version) {
 		if (state.key) return;
+		const creating = state.creating ?? {
+			space: visibleState(state.sync),
+			since: []
+		};
 		state = {
 			key,
 			joined: true,
 			sync: {
-				confirmed: visibleState(state.sync),
+				confirmed: creating.space,
 				version,
-				pending: []
+				pending: creating.since
 			}
 		};
 	}
@@ -931,14 +958,14 @@
 	var entryAction = (text, defaults, now) => {
 		const space = visibleState(state.sync);
 		const parsed = parseEntry(space, text, JSON.parse(now));
-		return parsed.title ? JSON.stringify(addFromEntry(space, parsed, JSON.parse(defaults))) : "null";
+		return parsed.title ? json(addFromEntry(space, parsed, JSON.parse(defaults))) : "null";
 	};
 	/** What quick entry understands in a text, to show it as it's typed. */
-	var parse = (text, now) => JSON.stringify(parseEntry(visibleState(state.sync), text, JSON.parse(now)));
+	var parse = (text, now) => json(parseEntry(visibleState(state.sync), text, JSON.parse(now)));
 	/** Completing a reminder, or reopening it. A repeating one moves on to its next date. */
 	var complete = (id, completed) => {
 		const reminder = visibleState(state.sync).reminders[id];
-		return reminder ? JSON.stringify(completeAction(reminder, completed, () => crypto.randomUUID().slice(0, 12))) : "null";
+		return reminder ? json(completeAction(reminder, completed, () => crypto.randomUUID().slice(0, 12))) : "null";
 	};
 	/** The labels of every reminder at `now`: due ("Demain, 18 h"), overdue, repeat. */
 	function labels(now) {
@@ -954,7 +981,7 @@
 				...repeat ? { repeat } : {}
 			};
 		}
-		return JSON.stringify(result);
+		return json(result);
 	}
 	var day = (iso, today) => dayLabel(iso, today);
 	var time = (hhmm) => timeLabel(hhmm);

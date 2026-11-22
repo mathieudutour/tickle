@@ -197,7 +197,16 @@ export function nextDate(date: string, repeat: Repeat): string | undefined {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 const isString = (value: unknown): value is string => typeof value === "string";
-const text = (value: unknown, max: number) => (isString(value) ? value.slice(0, max) : "");
+/** Lone halves of a surrogate pair (an emoji cut in two): JSON decoders other than JavaScript's reject them. */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff;
+/** At most `max` UTF-16 units, without cutting an emoji in two. */
+export const cut = (value: string, max: number) =>
+  (value.length > max ? value.slice(0, isHighSurrogate(value.charCodeAt(max - 1)) ? max - 1 : max) : value).replace(
+    LONE_SURROGATE,
+    "\uFFFD",
+  );
+const text = (value: unknown, max: number) => (isString(value) ? cut(value, max) : "");
 const finite = (value: unknown, fallback = 0) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 
@@ -223,7 +232,7 @@ const asTags = (value: unknown) =>
         ...new Set(
           value
             .filter(isString)
-            .map((t) => t.trim().replace(/^#/, "").slice(0, 40))
+            .map((t) => cut(t.trim().replace(/^#/, ""), 40))
             .filter(Boolean),
         ),
       ].slice(0, 20)

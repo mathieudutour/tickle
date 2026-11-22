@@ -37,6 +37,37 @@ describe("the core the iOS app runs", () => {
     expect(view()).toMatchObject({ key: "key-123", joined: true, pending: 0 });
   });
 
+  it("sends changes made while the space is being created after it, as the server's copy doesn't have them", () => {
+    core.spaceToCreate();
+    const action = JSON.stringify({ type: "addMember", member: { id: "m1", name: "Léa", color: "pink" } });
+    core.dispatch(action, "a1");
+    expect(view()).toMatchObject({ pending: 0, space: { members: [{ name: "Léa" }] } });
+    core.created("key-123", 0);
+    expect(view()).toMatchObject({ pending: 1, space: { members: [{ name: "Léa" }] } });
+    // The server's first version is what it was sent: the change goes out after it.
+    const outbox = send({ t: "snapshot", version: 0, state: JSON.parse(core.spaceToCreate()) }).outbox;
+    expect(outbox).toEqual([{ t: "act", id: "a1", action: JSON.parse(action) }]);
+  });
+
+  it("never hands Swift half an emoji, which its JSON decoder rejects", () => {
+    core.created("key-123", 0);
+    // A title cut at its limit (500 UTF-16 units) right inside an emoji.
+    const add = core.entryAction("a".repeat(499) + "😀", JSON.stringify({ listId: "rappels" }), NOW);
+    core.dispatch(add, "a1");
+    const text = core.snapshot();
+    expect(text).not.toMatch(/\\ud83d/i);
+    const [reminder] = Object.values(JSON.parse(text).space.reminders) as { title: string }[];
+    expect(reminder?.title).toBe("a".repeat(499));
+    // Half an emoji from elsewhere (an older version, another device) is replaced.
+    send({
+      t: "applied",
+      version: 1,
+      id: "other",
+      action: { type: "addMember", member: { id: "m2", name: "Zo\uD83D", color: "pink" } },
+    });
+    expect(core.snapshot()).not.toMatch(/\\ud83d/i);
+  });
+
   it("sends actions, shows them at once, and drops them once the server confirms", () => {
     core.created("key-123", 0);
     const action = JSON.stringify({

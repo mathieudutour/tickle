@@ -10,6 +10,7 @@ import { addFromEntry, parseEntry, type EntryDefaults } from "../lib/entry";
 import { dayLabel, nowIn, timeLabel } from "../lib/dates";
 import { completeAction, dueLabel, isOverdue, repeatLabel, type Now } from "../lib/views";
 import {
+  cut,
   freshSpace,
   normalizeSpace,
   spaceReducer,
@@ -41,6 +42,8 @@ interface State {
   key: string | null;
   joined: boolean;
   sync: ClientSync;
+  /** While the space is being created on the server: the space sent, and the changes made since, which aren't in it. */
+  creating?: { space: Space; since: Envelope[] };
 }
 
 /** What a call asks Swift to do: messages to send if the socket is open, and things to tell the person. */
@@ -57,8 +60,13 @@ let state: State = {
   sync: { confirmed: freshSpace("Europe/Paris"), version: 0, pending: [] },
 };
 
+/** Everything Swift decodes goes through here: text from other devices or older versions may hold half an emoji,
+ * which Swift's JSON decoder rejects (and with it the whole space). */
+const json = (value: unknown) =>
+  JSON.stringify(value, (_, v: unknown) => (typeof v === "string" ? cut(v, v.length) : v));
+
 const effects = (outbox: ClientMessage[] = [], extra: Partial<Effects> = {}) =>
-  JSON.stringify({ outbox, ...extra } satisfies Effects);
+  json({ outbox, ...extra } satisfies Effects);
 
 /** The sync state saved on the device, or nothing for a first launch. */
 function init(persisted: string | null, timeZone: string) {
@@ -82,7 +90,7 @@ function init(persisted: string | null, timeZone: string) {
 
 function persisted(): string {
   const { key, joined, sync } = state;
-  return JSON.stringify({
+  return json({
     space: sync.confirmed,
     sync: key ? { key, version: sync.version, pending: sync.pending, joined } : undefined,
   } satisfies Persisted);
@@ -90,7 +98,7 @@ function persisted(): string {
 
 /** What the device shows, and how it stands with the server. */
 const snapshot = () =>
-  JSON.stringify({
+  json({
     space: visibleState(state.sync),
     key: state.key,
     joined: state.joined,
@@ -99,15 +107,18 @@ const snapshot = () =>
 
 function dispatch(action: string, id: string): string {
   const parsed = JSON.parse(action) as SpaceAction;
+  const envelope: Envelope = { id, action: parsed };
   if (!state.key) {
-    // Not on the server yet: the change goes into the space it will be created with.
+    // Not on the server yet: the change goes into the space it will be created with. Once that's on its way, the
+    // change is also kept to send after it, as the server's copy won't have it.
+    const { creating } = state;
     state = {
       ...state,
       sync: { ...state.sync, confirmed: spaceReducer(state.sync.confirmed, parsed) },
+      ...(creating ? { creating: { ...creating, since: [...creating.since, envelope] } } : {}),
     };
     return effects();
   }
-  const envelope: Envelope = { id, action: parsed };
   state = { ...state, sync: { ...state.sync, pending: [...state.sync.pending, envelope] } };
   return effects([{ t: "act", ...envelope }]);
 }
@@ -138,16 +149,17 @@ function onMessage(text: string): string {
 }
 
 /** The space this device starts on the server with, when it has none yet. */
-const spaceToCreate = () => JSON.stringify(visibleState(state.sync));
+function spaceToCreate() {
+  const space = visibleState(state.sync);
+  state = { ...state, creating: { space, since: [] } };
+  return json(space);
+}
 
-/** The server created the space. Changes made meanwhile are in it. */
+/** The server created the space: what it was sent is its first version, and changes made since go to it next. */
 function created(key: string, version: number) {
   if (state.key) return;
-  state = {
-    key,
-    joined: true,
-    sync: { confirmed: visibleState(state.sync), version, pending: [] },
-  };
+  const creating = state.creating ?? { space: visibleState(state.sync), since: [] };
+  state = { key, joined: true, sync: { confirmed: creating.space, version, pending: creating.since } };
 }
 
 /** Replaces this device's space with a shared one, once it arrives. */
@@ -172,19 +184,19 @@ const entryAction = (text: string, defaults: string, now: string) => {
   const space = visibleState(state.sync);
   const parsed = parseEntry(space, text, JSON.parse(now) as Now);
   return parsed.title
-    ? JSON.stringify(addFromEntry(space, parsed, JSON.parse(defaults) as EntryDefaults))
+    ? json(addFromEntry(space, parsed, JSON.parse(defaults) as EntryDefaults))
     : "null";
 };
 
 /** What quick entry understands in a text, to show it as it's typed. */
 const parse = (text: string, now: string) =>
-  JSON.stringify(parseEntry(visibleState(state.sync), text, JSON.parse(now) as Now));
+  json(parseEntry(visibleState(state.sync), text, JSON.parse(now) as Now));
 
 /** Completing a reminder, or reopening it. A repeating one moves on to its next date. */
 const complete = (id: string, completed: boolean) => {
   const reminder = visibleState(state.sync).reminders[id];
   return reminder
-    ? JSON.stringify(completeAction(reminder, completed, () => crypto.randomUUID().slice(0, 12)))
+    ? json(completeAction(reminder, completed, () => crypto.randomUUID().slice(0, 12)))
     : "null";
 };
 
@@ -203,7 +215,7 @@ function labels(now: string): string {
       ...(repeat ? { repeat } : {}),
     };
   }
-  return JSON.stringify(result);
+  return json(result);
 }
 
 const day = (iso: string, today: string) => dayLabel(iso, today);
