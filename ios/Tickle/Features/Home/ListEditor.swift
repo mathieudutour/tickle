@@ -89,8 +89,9 @@ struct ListEditor: View {
           }
           .padding(.vertical, 6)
           LabeledContent("Autre emoji") {
+            // The last character typed: typing after an emoji replaces it, and erasing it doesn't bring it back.
             TextField("😀", text: Binding(get: { Self.icons.contains(icon) ? "" : icon }, set: { value in
-              if let first = value.trimmingCharacters(in: .whitespaces).first { icon = String(first) }
+              if let last = value.trimmingCharacters(in: .whitespaces).last { icon = String(last) }
             }))
             .multilineTextAlignment(.trailing)
             .frame(maxWidth: 80)
@@ -194,21 +195,30 @@ private struct SectionNameField: View {
   let listId: String
   let section: ListSection
   @Environment(Store.self) private var store
-  @State private var name = ""
+  @State private var name = Draft()
   @FocusState private var focused: Bool
 
   var body: some View {
-    TextField("Nom de la section", text: $name)
+    TextField("Nom de la section", text: $name.text)
       .focused($focused)
-      .onAppear { name = section.name }
+      .onAppear { name = Draft(section.name) }
+      .onChange(of: section.name) { _, new in name.update(new) }
       .onSubmit(rename)
       .onChange(of: focused) { _, focused in if !focused { rename() } }
+      // OK, Annuler or a swipe close the sheet with the field still focused.
+      .onDisappear(perform: rename)
       .accessibilityLabel("Nom de la section \(section.name)")
   }
 
+  /// Only a name typed here is sent: a rename made elsewhere meanwhile stays.
   private func rename() {
-    let value = name.trimmingCharacters(in: .whitespaces)
-    guard !value.isEmpty, value != section.name else { return }
-    store.dispatch(.renameSection(listId: listId, id: section.id, name: value))
+    guard name.edited else { return }
+    let value = name.text.trimmingCharacters(in: .whitespaces)
+    if value.isEmpty {
+      name.revert()
+    } else {
+      store.dispatch(.renameSection(listId: listId, id: section.id, name: value))
+      name.saved(value)
+    }
   }
 }

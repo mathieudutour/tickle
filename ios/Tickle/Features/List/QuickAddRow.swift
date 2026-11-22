@@ -91,9 +91,8 @@ struct EntryPreview: View {
     if let label = ReminderOptions.repeatLabel(entry.repeat) { chips.append(("repeat", label)) }
     if entry.priority > 0 { chips.append(("exclamationmark", ReminderOptions.priorities[min(entry.priority, 3)])) }
     for tag in entry.tags { chips.append(("tag", tag)) }
-    if let name = entry.assignee,
-      let member = store.space.members.first(where: { $0.name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).hasPrefix(name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)) })
-    {
+    // The same person the reminder will get: an exact name first, then a prefix.
+    if let name = entry.assignee, let member = store.lookup.member(named: name) {
       chips.append(("person", member.name))
     }
     return chips

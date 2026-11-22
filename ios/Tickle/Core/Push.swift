@@ -19,6 +19,8 @@ final class Push {
 
   private var token: String?
   private var registering = false
+  /// Something changed while registering: register again once done.
+  private var dirty = false
   private weak var store: Store?
 
   private enum Keys {
@@ -89,7 +91,10 @@ final class Push {
 
   /// Registers this phone with its space (again) when its token, space, member or summary time changed.
   func sync() async {
-    guard let store, let key = store.key, let token, state == .on, !registering else { return }
+    // A change while a registration is on its way (« C’est moi » on someone else, another summary time) goes once
+    // it's back, rather than being lost.
+    guard !registering else { return dirty = true }
+    guard let store, let key = store.key, let token, state == .on else { return }
     let wanted = Registered(key: key, id: "", token: token, memberId: meId.flatMap { id in store.space.members.contains { $0.id == id } ? id : nil }, summaryAt: summaryAt)
     if let current = registered, current.key == wanted.key, current.token == wanted.token,
       current.memberId == wanted.memberId, current.summaryAt == wanted.summaryAt
@@ -97,7 +102,13 @@ final class Push {
       return
     }
     registering = true
-    defer { registering = false }
+    defer {
+      registering = false
+      if dirty {
+        dirty = false
+        Task { await sync() }
+      }
+    }
     // Leave the previous space's list of devices.
     if let previous = registered, previous.key != key { await unregister(previous) }
     var request = URLRequest(url: store.server.appending(path: "api/spaces/\(key)/push"))

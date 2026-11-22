@@ -13,6 +13,9 @@ struct NewReminderSheet: View {
   @State private var text = ""
   @State private var list = ""
   @State private var section = ""
+  /// « Ajouter et détailler… »: the reminder whose details open once this sheet is gone (a sheet can't open over one
+  /// that's still closing).
+  @State private var detailsAfter: String?
   @FocusState private var focused: Bool
 
   private var entry: Core.QuickEntry? {
@@ -97,6 +100,9 @@ struct NewReminderSheet: View {
       .onChange(of: list) { _, _ in section = "" }
     }
     .tint(chosenList?.color.color ?? .accentColor)
+    .onDisappear {
+      if let id = detailsAfter { router.selectedReminder = id }
+    }
     .onAppear {
       if list.isEmpty {
         list = listId.flatMap { id in store.list(id)?.id } ?? store.lists.first?.id ?? ""
@@ -129,14 +135,9 @@ struct NewReminderSheet: View {
     guard canAdd, let title = entry?.title, !list.isEmpty else { return }
     let defaults = EntryDefaults(listId: list, sectionId: section.isEmpty ? nil : section)
     guard let id = store.add(entry: text, defaults: defaults) else { return }
+    if details { detailsAfter = id }
     dismiss()
-    if details {
-      // The details open once this sheet is gone: a sheet can't open over one that's closing.
-      Task { @MainActor in
-        try? await Task.sleep(for: .milliseconds(450))
-        router.selectedReminder = id
-      }
-    } else {
+    if !details {
       toaster.show("Ajouté : \(title)")
     }
   }

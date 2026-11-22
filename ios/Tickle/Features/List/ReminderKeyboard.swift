@@ -49,6 +49,11 @@ struct ReminderKeyboard: ViewModifier {
       .onChange(of: index, initial: true) { _, index in
         if let index { lastIndex = index }
       }
+      // A reminder edited in place that leaves the screen (completed, moved to another list, its tag removed) isn't
+      // being edited any more: otherwise it would open in the editor again if it came back.
+      .onChange(of: reminders) { _, reminders in
+        if let editing = router.editingReminder, !reminders.contains(editing) { router.editingReminder = nil }
+      }
       // A focused list takes the arrows for its own focus before the shortcuts above see them.
       .onKeyPress(keys: [.upArrow, .downArrow]) { press in
         guard wideLayout else { return .ignored }
@@ -81,7 +86,10 @@ struct ReminderKeyboard: ViewModifier {
 
   private func delete() {
     guard let current, let index else { return }
-    let neighbour = index + 1 < reminders.count ? reminders[index + 1] : index > 0 ? reminders[index - 1] : nil
+    // The next row that stays: its subtasks go with it.
+    let gone = Set(store.space.withSubtasks(current.id).map(\.id))
+    let neighbour =
+      reminders[(index + 1)...].first { !gone.contains($0) } ?? reminders[..<index].last { !gone.contains($0) }
     actions.delete(current.id)
     router.selectedReminder = neighbour
   }

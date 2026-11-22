@@ -14,20 +14,22 @@ struct InlineEditor: View {
 
   private enum Field: Hashable { case title, notes }
   @FocusState private var focus: Field?
-  @State private var title: String
-  @State private var notes: String
+  @State private var title: Draft
+  @State private var notes: Draft
   @State private var choosingDate = false
   @State private var choosingTime = false
   @State private var newTag = false
   @State private var tagText = ""
   @State private var leaving: Task<Void, Never>?
+  /// Left for its details with (i): a reminder without a title yet isn't dropped, the details see to it.
+  @State private var toDetails = false
 
   init(reminder: Reminder, tint: Color, continueWith: ContinueDefaults?) {
     self.reminder = reminder
     self.tint = tint
     self.continueWith = continueWith
-    _title = State(initialValue: reminder.title)
-    _notes = State(initialValue: reminder.notes ?? "")
+    _title = State(initialValue: Draft(reminder.title))
+    _notes = State(initialValue: Draft(reminder.notes ?? ""))
   }
 
   private var actions: ReminderActions { ReminderActions(store: store, toaster: toaster) }
@@ -37,12 +39,12 @@ struct InlineEditor: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      TextField("Titre", text: $title)
+      TextField("Titre", text: $title.text)
         .focused($focus, equals: .title)
         .submitLabel(continueWith == nil ? .done : .next)
         .onSubmit(submit)
         .accessibilityLabel("Titre")
-      TextField("Ajouter une note", text: $notes, axis: .vertical)
+      TextField("Ajouter une note", text: $notes.text, axis: .vertical)
         .focused($focus, equals: .notes)
         .font(.subheadline)
         .foregroundStyle(.secondary)
@@ -65,8 +67,13 @@ struct InlineEditor: View {
     }
     .onDisappear {
       leaving?.cancel()
-      actions.finishEditing(reminder.id, title: title, notes: notes)
+      actions.finishEditing(reminder.id, title: title, notes: notes, keepUntitled: toDetails, added: continueWith)
     }
+    // Changes made elsewhere while this is open show, unless something was typed in that field.
+    .onChange(of: reminder.title) { _, value in title.update(value) }
+    .onChange(of: reminder.notes) { _, value in notes.update(value ?? "") }
+    // The alert's own field took the focus: give it back, or editing could never end.
+    .onChange(of: newTag) { _, open in if !open { refocus() } }
     .sheet(isPresented: $choosingDate, onDismiss: refocus) { DueSheet(reminder: reminder, mode: .date) }
     .sheet(isPresented: $choosingTime, onDismiss: refocus) { DueSheet(reminder: reminder, mode: .time) }
     .alert("Nouveau tag", isPresented: $newTag) {
@@ -82,11 +89,14 @@ struct InlineEditor: View {
   /// Return: on to a new reminder just after this one, as in Reminders. On an empty title, or where there's nothing
   /// to continue with, Return ends editing.
   private func submit() {
-    guard let continueWith, !title.trimmingCharacters(in: .whitespaces).isEmpty else {
+    let typed = title.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let continueWith, !typed.isEmpty else {
       router.editingReminder = nil
       return
     }
     actions.finishEditing(reminder.id, title: title, notes: notes)
+    title.saved(typed)
+    notes.saved(notes.text)
     let current = store.space.reminders[reminder.id] ?? reminder
     router.editingReminder = actions.addAfter(current, due: continueWith.due, tag: continueWith.tag)
   }
@@ -188,6 +198,9 @@ struct InlineEditor: View {
         }
         if live.parentId == nil { MoveMenu(reminder: live, tint: tint) }
         Button {
+          toDetails = true
+          let untitled = title.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          router.untitledDetails = untitled ? reminder.id : nil
           router.editingReminder = nil
           router.selectedReminder = reminder.id
         } label: {

@@ -75,6 +75,76 @@ final class ListUITests: XCTestCase {
     XCTAssertLessThan(element(app, "Préparer le voyage").frame.minY, element(app, "Appeler maman").frame.minY)
   }
 
+  func testLeavingAListEndsEditing() throws {
+    let app = launchTickle(open: "none")
+    XCTAssertTrue(app.staticTexts["Rappels"].waitForExistence(timeout: 5))
+    app.staticTexts["Rappels"].tap()
+    XCTAssertTrue(element(app, "Arroser les plantes").waitForExistence(timeout: 3))
+    element(app, "Arroser les plantes").tap()
+    XCTAssertTrue(app.textFields["Titre"].waitForExistence(timeout: 2))
+
+    // Back to the lists, then into the same list again: the reminder isn't being edited any more.
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["Courses"].waitForExistence(timeout: 2))
+    sleep(1)
+    app.staticTexts["Rappels"].tap()
+    XCTAssertTrue(element(app, "Appeler maman").waitForExistence(timeout: 3))
+    sleep(1)
+    screenshot("back-again")
+    XCTAssertFalse(app.textFields["Titre"].exists, "still editing")
+    XCTAssertTrue(element(app, "Arroser les plantes").exists)
+  }
+
+  /// A screen opened before Home was ever shown (a notification tapped while the app was closed): back on Home, its
+  /// lists still open.
+  func testHomeStillOpensListsAfterStartingOnAScreen() throws {
+    let app = launchTickle(open: "today")
+    XCTAssertTrue(element(app, "En retard").waitForExistence(timeout: 5))
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["Courses"].waitForExistence(timeout: 2))
+    sleep(1)
+    app.staticTexts["Rappels"].tap()
+    XCTAssertTrue(element(app, "Appeler maman").waitForExistence(timeout: 3))
+  }
+
+  /// In Today, a new date or time moves a reminder to another group while it's edited: it stays the same row, with
+  /// what was typed, and a new one not typed in yet isn't dropped on the way.
+  func testEditingSurvivesMovingToAnotherGroup() throws {
+    let app = launchTickle(open: "today")
+    XCTAssertTrue(element(app, "!! Payer la facture").waitForExistence(timeout: 5))
+    element(app, "!! Payer la facture").tap()
+    let title = app.textFields["Titre"]
+    XCTAssertTrue(title.waitForExistence(timeout: 2))
+    title.typeText(" en ligne")
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Hier")).firstMatch.tap()
+    app.buttons["Aujourd’hui"].firstMatch.tap()
+    sleep(1)
+    XCTAssertEqual(app.textFields["Titre"].value as? String, "Payer la facture d’électricité en ligne")
+
+    // Return: a new reminder, due today. A time moves it from « Toute la journée » to « Soir ».
+    app.textFields["Titre"].typeText("\n")
+    sleep(1)
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Heure")).firstMatch.tap()
+    app.buttons["18 h"].firstMatch.tap()
+    sleep(1)
+    screenshot("moved-while-editing")
+    XCTAssertTrue(app.textFields["Titre"].exists, "still editing the new reminder")
+    app.textFields["Titre"].typeText("Sortir le chien")
+    XCTAssertEqual(app.textFields["Titre"].value as? String, "Sortir le chien")
+  }
+
+  /// « Ajouter et détailler… » opens the new reminder's details once the sheet is gone.
+  func testAddAndDetail() throws {
+    let app = launchTickle(open: "none")
+    XCTAssertTrue(app.staticTexts["Rappels"].waitForExistence(timeout: 5))
+    app.buttons["Nouveau rappel"].firstMatch.tap()
+    sleep(1)
+    app.typeText("Pain")
+    app.buttons["Ajouter et détailler…"].tap()
+    XCTAssertTrue(app.navigationBars["Détails"].waitForExistence(timeout: 3))
+    XCTAssertEqual(app.textFields["Titre"].value as? String, "Pain")
+  }
+
   func testSectionsAndMoveAcross() throws {
     let app = launchTickle(open: "list:courses")
     XCTAssertTrue(element(app, "Pâtes").waitForExistence(timeout: 5))

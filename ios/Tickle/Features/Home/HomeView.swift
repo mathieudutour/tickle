@@ -43,6 +43,7 @@ struct HomeView: View {
       text: $query, placement: sidebar ? .sidebar : .navigationBarDrawer(displayMode: .always), prompt: "Rechercher")
     .navigationTitle("Listes")
     .navigationBarTitleDisplayMode(.inline)
+    .onAppear { router.homeAppeared() }
     .environment(\.editMode, $editMode)
     .toolbar { toolbar }
     .sheet(item: $sheet) { sheet in
@@ -125,7 +126,7 @@ struct HomeView: View {
             Button {
               show(.tag(tag))
             } label: {
-              PreviewChip(text: "#\(tag)", on: router.current == .tag(tag))
+              PreviewChip(text: "#\(tag)", on: current == .tag(tag))
             }
             .buttonStyle(.plain)
           }
@@ -204,7 +205,7 @@ struct HomeView: View {
     ToolbarItemGroup(placement: .bottomBar) {
       Button {
         // A new reminder goes to the list showing beside the sidebar.
-        if sidebar, case .list(let id) = router.current {
+        if sidebar, case .list(let id) = current {
           sheet = .newReminder(listId: id)
         } else {
           sheet = .newReminder(listId: nil)
@@ -224,6 +225,9 @@ struct HomeView: View {
   }
 
   // ---------- Actions ----------
+
+  /// The screen shown beside the sidebar on iPad, or pushed over this one on iPhone.
+  private var current: Route? { sidebar ? router.selection : router.path.last }
 
   private func show(_ route: Route) {
     if sidebar { router.selection = route } else { router.path.append(route) }
@@ -251,6 +255,7 @@ struct HomeView: View {
 private struct SearchResultRow: View {
   @Environment(Store.self) private var store
   @Environment(Router.self) private var router
+  @Environment(Toaster.self) private var toaster
   let reminder: Reminder
 
   var body: some View {
@@ -258,7 +263,7 @@ private struct SearchResultRow: View {
     let labels = store.labels[reminder.id]
     HStack(alignment: .firstTextBaseline, spacing: 12) {
       Button {
-        store.setCompleted(reminder.id, !reminder.completed)
+        ReminderActions(store: store, toaster: toaster).toggle(reminder)
       } label: {
         Image(systemName: reminder.completed ? "largecircle.fill.circle" : "circle")
           .font(.title2)

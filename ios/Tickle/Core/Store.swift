@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Observation
 import UIKit
 
@@ -34,9 +35,16 @@ final class Store {
   private var creating = false
   private var reconnect: Task<Void, Never>?
   private var pinger: Task<Void, Never>?
+  /// Waiting for the server's "pong": without it in time, the socket is dead.
+  private var pong: Task<Void, Never>?
   private var clock: Task<Void, Never>?
+  private let network = NWPathMonitor()
+  /// On screen.
+  private var foreground = false
+  /// Syncs going on in the background (silent pushes, background refresh, an alert's « Fait », leaving the screen).
+  private var syncs = 0
   /// Wanted connected: while on screen, or syncing in the background.
-  private var wanted = false
+  private var wanted: Bool { foreground || syncs > 0 }
   /// Spaces received from the server, so a background sync knows it got a fresh one.
   private var snapshots = 0
   /// The push device id this phone registered with, sent when connecting so the server doesn't wake it needlessly.
@@ -64,6 +72,12 @@ final class Store {
         self?.tick()
       }
     }
+    // Back online: reconnect (or create the space) now rather than at the next attempt.
+    network.pathUpdateHandler = { [weak self] path in
+      guard path.status == .satisfied else { return }
+      Task { @MainActor in self?.networkBack() }
+    }
+    network.start(queue: .main)
   }
 
   /// The Info.plist's server, unless a launch argument (`-TickleServer http://localhost:5288`) points elsewhere, for
@@ -127,6 +141,9 @@ final class Store {
       pending = snapshot.pending
       if keyChanged { onKeyChange(key) }
     }
+    // The household's time zone may just have arrived or changed.
+    let current = LocalNow.at(in: TimeZone(identifier: space.timeZone) ?? .current)
+    if current != now { now = current }
     labels = core.labels(now: now)
     if save { try? core.persisted().write(to: file, atomically: true, encoding: .utf8) }
   }
@@ -180,25 +197,36 @@ final class Store {
 
   /// Stay connected while the app is on screen.
   func goOnline() {
-    wanted = true
+    foreground = true
     if key == nil { Task { await createSpace() } } else if socket == nil { connect() } else { ping() }
   }
 
-  /// Off screen: let go of the socket, so the server wakes this phone with a push instead.
+  /// Off screen: let go of the socket, so the server wakes this phone with a push instead. A background sync still
+  /// going keeps it until it's done.
   func goOffline() {
-    wanted = false
-    disconnect()
+    foreground = false
+    if !wanted { disconnect() }
+  }
+
+  /// Leaving the screen: what's pending goes out first.
+  func goToBackground() async {
+    foreground = false
+    if pending > 0 { await syncOnce(timeout: .seconds(10)) } else if !wanted { disconnect() }
   }
 
   /// Connects just long enough to send what's pending and get the latest space, for background refresh and silent
   /// pushes. Returns whether it got there in time.
   @discardableResult
   func syncOnce(timeout: Duration = .seconds(20)) async -> Bool {
+    syncs += 1
+    defer {
+      syncs -= 1
+      // Unless the app came back on screen meanwhile, or another sync still needs the socket.
+      if !wanted { disconnect() }
+    }
     if key == nil { await createSpace() }
     guard key != nil else { return false }
-    let wasWanted = wanted
     let start = snapshots
-    wanted = true
     if socket == nil { connect() } else { apply(core.opened()) }
     let deadline = ContinuousClock.now + timeout
     var done = false
@@ -210,7 +238,6 @@ final class Store {
       }
       try? await Task.sleep(for: .milliseconds(150))
     }
-    if !wasWanted { goOffline() }
     return done
   }
 
@@ -252,7 +279,11 @@ final class Store {
   }
 
   private func receive(_ text: String) {
-    if text == "pong" { return }
+    if text == "pong" {
+      pong?.cancel()
+      pong = nil
+      return
+    }
     if text.hasPrefix("{\"t\":\"snapshot\"") {
       attempts = 0
       snapshots += 1
@@ -268,12 +299,16 @@ final class Store {
     }
   }
 
-  /// A dropped signal often leaves a socket that looks open: ping, and reconnect without an answer.
+  /// A dropped signal often leaves a socket that looks open: ping (the server answers without waking up), and
+  /// reconnect without an answer in time, as the web app does.
   private func ping() {
-    guard let socket else { return }
-    socket.sendPing { [weak self] error in
-      guard error != nil else { return }
-      Task { @MainActor in self?.drop(socket) }
+    guard let socket, pong == nil else { return }
+    socket.send(.string("ping")) { _ in }
+    pong = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(8))
+      guard !Task.isCancelled, let self else { return }
+      self.pong = nil
+      self.drop(socket)
     }
   }
 
@@ -281,6 +316,8 @@ final class Store {
     guard self.socket === socket else { return }
     self.socket = nil
     pinger?.cancel()
+    pong?.cancel()
+    pong = nil
     socket.cancel(with: .goingAway, reason: nil)
     setConnection(.offline)
     guard wanted else { return }
@@ -297,6 +334,8 @@ final class Store {
   private func disconnect() {
     reconnect?.cancel()
     pinger?.cancel()
+    pong?.cancel()
+    pong = nil
     socket?.cancel(with: .normalClosure, reason: nil)
     socket = nil
     attempts = 0
@@ -313,6 +352,11 @@ final class Store {
     guard wanted, socket == nil else { return }
     attempts = 0
     connect()
+  }
+
+  private func networkBack() {
+    guard wanted else { return }
+    if key == nil { Task { await createSpace() } } else { retryNow() }
   }
 }
 

@@ -42,10 +42,11 @@ extension Reminder {
     a.order != b.order ? a.order < b.order : a.createdAt < b.createdAt
   }
 
-  /// Nothing typed or set besides its place: a new reminder left empty goes away when editing ends.
-  var isBlank: Bool {
-    title.trimmingCharacters(in: .whitespaces).isEmpty && (notes ?? "").isEmpty && due == nil && tags.isEmpty
-      && url == nil
+  /// Nothing typed or set besides its place, and what the screen it was made on gave it (Today's date, a tag): a new
+  /// reminder left empty goes away quietly when editing ends.
+  func isBlank(besides added: ContinueDefaults? = nil) -> Bool {
+    title.trimmingCharacters(in: .whitespaces).isEmpty && (notes ?? "").isEmpty && url == nil
+      && (due == nil || due == added?.due) && (tags.isEmpty || tags == added?.tag.map { [$0] })
   }
 }
 
@@ -67,7 +68,6 @@ struct ReminderActions {
     }
     let action = try? JSONDecoder().decode(Completed.self, from: Data(raw.utf8))
     store.dispatch(raw: raw)
-    if completed { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     let at = action?.at ?? ISO8601DateFormatter().string(from: Date())
 
     if completed, action?.nextDue != nil {
@@ -134,23 +134,30 @@ struct ReminderActions {
     return true
   }
 
-  /// Saves what was typed in place. An erased title deletes the reminder, with « Annuler »; a new reminder never
-  /// given a title goes away quietly.
-  func finishEditing(_ id: String, title: String, notes: String) {
+  /// Saves what was typed in place, and only that: what others changed meanwhile in a field left alone stays. An
+  /// erased title deletes the reminder, with « Annuler »; a new reminder never given a title goes away, quietly when
+  /// nothing was added to it besides what its screen gave it (`added`: Today's date, a tag). `keepUntitled`: its
+  /// details are opening, which see to it.
+  func finishEditing(
+    _ id: String, title: Draft, notes: Draft, keepUntitled: Bool = false, added: ContinueDefaults? = nil
+  ) {
     guard let reminder = store.space.reminders[id] else { return }
-    let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-    if title.isEmpty {
-      let blank = reminder.title.isEmpty && notes.isEmpty && reminder.isBlank
-      if blank && store.space.subtasks(of: id).isEmpty {
+    let typed = title.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    var patch = ReminderPatch()
+    // Notes first, so « Annuler » after deleting an untitled one brings them back too.
+    if notes.edited { patch.notes = notes.text.isEmpty ? .clear : .set(notes.text) }
+    if typed.isEmpty {
+      store.update(id, patch)
+      if keepUntitled { return }
+      let current = store.space.reminders[id] ?? reminder
+      if current.isBlank(besides: added) && store.space.subtasks(of: id).isEmpty {
         store.dispatch(.deleteReminder(id: id))
       } else {
         delete(id)
       }
       return
     }
-    var patch = ReminderPatch()
-    if title != reminder.title { patch.title = .set(title) }
-    if notes != (reminder.notes ?? "") { patch.notes = notes.isEmpty ? .clear : .set(notes) }
+    if title.edited, typed != reminder.title { patch.title = .set(typed) }
     store.update(id, patch)
   }
 

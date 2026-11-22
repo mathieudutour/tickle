@@ -6,12 +6,9 @@ import SwiftUI
 struct AlertPromptModifier: ViewModifier {
   @Environment(Store.self) private var store
   @Environment(Push.self) private var push
-  @Environment(Router.self) private var router
   @Environment(Toaster.self) private var toaster
   /// The due time each reminder had, to notice one that gets a new one.
   @State private var times: [String: String] = [:]
-  /// A time waiting for the reminder's details to close, so the question isn't hidden behind them.
-  @State private var waiting: String?
 
   static let askedKey = "tickle.alertsAsked"
   /// All-day reminders alert in the morning (`ALL_DAY_TIME` in src/lib/alerts.ts).
@@ -28,12 +25,6 @@ struct AlertPromptModifier: ViewModifier {
         let changed = next.first { id, time in times[id] != time && space.reminders[id]?.completed == false }
         if let time = changed?.value { offer(time) }
       }
-      .onChange(of: router.selectedReminder) { _, selected in
-        if selected == nil, let time = waiting {
-          waiting = nil
-          ask(time)
-        }
-      }
   }
 
   private func dueTimes(_ space: Space) -> [String: String] {
@@ -43,12 +34,8 @@ struct AlertPromptModifier: ViewModifier {
   private func offer(_ time: String) {
     guard store.key != nil, push.state == .off, !UserDefaults.standard.bool(forKey: Self.askedKey) else { return }
     UserDefaults.standard.set(true, forKey: Self.askedKey)
-    // On iPhone the details are a sheet, over the toast: ask once it closes.
-    if router.selectedReminder != nil && UIDevice.current.userInterfaceIdiom == .phone {
-      waiting = time
-    } else {
-      ask(time)
-    }
+    // The details sheet on iPhone shows toasts too (RootView), so it can be asked right away, whatever the layout.
+    ask(time)
   }
 
   private func ask(_ time: String) {

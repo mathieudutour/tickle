@@ -25,8 +25,7 @@ struct TickleApp: App {
         // Send what's pending before letting go of the socket; the server then wakes this phone with silent pushes.
         let task = UIApplication.shared.beginBackgroundTask()
         Task {
-          if delegate.store.pending > 0 { await delegate.store.syncOnce(timeout: .seconds(10)) }
-          delegate.store.goOffline()
+          await delegate.store.goToBackground()
           delegate.scheduleRefresh()
           UIApplication.shared.endBackgroundTask(task)
         }

@@ -135,6 +135,7 @@ struct ListScreen: View {
       }
     }
     .listStyle(.plain)
+    .modifier(RevealSection(id: freshSection))
     .tint(list.tint)
     .navigationTitle(titleHidden ? list.name : "")
     .navigationBarTitleDisplayMode(.inline)
@@ -220,7 +221,8 @@ struct ListScreen: View {
   /// the reminders around it in that section. Titles, subtasks and « Nouveau rappel » rows can be lifted too (rows that
   /// can't move would stop reminders from crossing them) but go back where they were.
   private func move(items: [ListItem], from: IndexSet, to: Int, list: TickleList) {
-    guard let source = from.first, case .reminder(let id, 0) = items[source], let reminder = store.space.reminders[id]
+    guard let source = from.first, items.indices.contains(source), case .reminder(let id, 0) = items[source],
+      let reminder = store.space.reminders[id]
     else { return }
     var arranged = items
     arranged.move(fromOffsets: from, toOffset: to)
@@ -290,6 +292,20 @@ struct ListScreen: View {
   }
 }
 
+/// A section added at the bottom of a long list comes into view, its name ready to type: its row only takes the focus
+/// once it appears.
+private struct RevealSection: ViewModifier {
+  let id: String?
+
+  func body(content: Content) -> some View {
+    ScrollViewReader { proxy in
+      content.onChange(of: id) { _, id in
+        if let id { withAnimation { proxy.scrollTo("h:\(id)", anchor: .center) } }
+      }
+    }
+  }
+}
+
 /// A section's name, renamed in place; its menu deletes it.
 struct SectionHeader: View {
   let listId: String
@@ -299,11 +315,11 @@ struct SectionHeader: View {
   let onDelete: () -> Void
 
   @Environment(Store.self) private var store
-  @State private var name = ""
+  @State private var name = Draft()
   @FocusState private var focused: Bool
 
   var body: some View {
-    TextField("Nouvelle section", text: $name)
+    TextField("Nouvelle section", text: $name.text)
       .font(.title3.bold())
       .foregroundStyle(tint)
       .focused($focused)
@@ -311,15 +327,16 @@ struct SectionHeader: View {
       .onSubmit(save)
       .onChange(of: focused) { _, focused in if !focused { save() } }
       .onAppear {
-        name = section.name
+        name = Draft(section.name)
         if fresh == section.id {
           // A new section's placeholder name is replaced as soon as one is typed.
-          name = ""
+          name.text = ""
           focused = true
           fresh = nil
         }
       }
-      .onChange(of: section.name) { _, new in if !focused { name = new } }
+      .onDisappear(perform: save)
+      .onChange(of: section.name) { _, new in name.update(new) }
       .padding(.top, 14)
       .contextMenu {
         Button { focused = true } label: { Label("Renommer", systemImage: "pencil") }
@@ -328,12 +345,15 @@ struct SectionHeader: View {
       .accessibilityLabel("Nom de la section")
   }
 
+  /// Only a name typed here is sent: a rename made elsewhere meanwhile stays.
   private func save() {
-    let trimmed = name.trimmingCharacters(in: .whitespaces)
+    guard name.edited else { return }
+    let trimmed = name.text.trimmingCharacters(in: .whitespaces)
     if trimmed.isEmpty {
-      name = section.name
-    } else if trimmed != section.name {
+      name.revert()
+    } else {
       store.dispatch(.renameSection(listId: listId, id: section.id, name: trimmed))
+      name.saved(trimmed)
     }
   }
 }

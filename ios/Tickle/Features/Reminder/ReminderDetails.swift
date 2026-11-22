@@ -10,9 +10,9 @@ struct ReminderDetails: View {
   @Environment(Toaster.self) private var toaster
 
   // Typed text is saved when the field is left or the details close, rather than on every key.
-  @State private var title = ""
-  @State private var notes = ""
-  @State private var url = ""
+  @State private var title = Draft()
+  @State private var notes = Draft()
+  @State private var url = Draft()
   @State private var loaded = false
   @State private var tag = ""
   @State private var subtask = ""
@@ -48,7 +48,15 @@ struct ReminderDetails: View {
     .tint(reminder.flatMap { store.list($0.listId)?.color.color } ?? .accentColor)
     .onAppear(perform: load)
     .onDisappear(perform: leave)
-    .onChange(of: focus) { old, _ in if old != nil { flush() } }
+    .onChange(of: focus) { old, _ in
+      if old != nil { flush() }
+      // A tag typed and left without Return is added, as on the web.
+      if old == .tag { addTag() }
+    }
+    // Changes made elsewhere show, unless something was typed in that field since.
+    .onChange(of: reminder?.title) { _, value in if let value { title.update(value) } }
+    .onChange(of: reminder?.notes) { _, value in if reminder != nil { notes.update(value ?? "") } }
+    .onChange(of: reminder?.url) { _, value in if reminder != nil { url.update(value ?? "") } }
     .alert("Ajouter une personne", isPresented: $addingPerson) {
       TextField("Prénom", text: $personName)
       Button("Annuler", role: .cancel) { personName = "" }
@@ -82,28 +90,28 @@ struct ReminderDetails: View {
       }
 
       SwiftUI.Section {
-        TextField("Titre", text: $title, axis: .vertical)
+        TextField("Titre", text: $title.text, axis: .vertical)
           .font(.title3.weight(.semibold))
           .focused($focus, equals: .title)
           .submitLabel(.done)
-          .onChange(of: title) { _, value in
+          .onChange(of: title.text) { _, value in
             // Return leaves the title, as in a single-line field.
             guard value.contains("\n") else { return }
-            title = value.replacingOccurrences(of: "\n", with: "")
+            title.text = value.replacingOccurrences(of: "\n", with: "")
             focus = nil
           }
           .accessibilityLabel("Titre")
-        TextField("Notes", text: $notes, axis: .vertical)
+        TextField("Notes", text: $notes.text, axis: .vertical)
           .lineLimit(1...10)
           .focused($focus, equals: .notes)
         HStack {
-          TextField("URL", text: $url)
+          TextField("URL", text: $url.text)
             .keyboardType(.URL)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .focused($focus, equals: .url)
             .onSubmit(flush)
-          if let link = URL(string: url.trimmingCharacters(in: .whitespaces)), link.scheme?.hasPrefix("http") == true {
+          if let link = URL(string: url.text.trimmingCharacters(in: .whitespaces)), link.scheme?.hasPrefix("http") == true {
             Link(destination: link) { Image(systemName: "arrow.up.right.square") }
               .accessibilityLabel("Ouvrir le lien")
           }
@@ -205,8 +213,8 @@ struct ReminderDetails: View {
         isOn: Binding(
           get: { reminder.due != nil },
           set: { on in
-            var patch = ReminderPatch()
-            patch.due = on ? .set(Due(date: store.now.date)) : .clear
+            var patch = on ? dueChange(Due(date: store.now.date), reminder) : ReminderPatch()
+            if !on { patch.due = .clear }
             store.update(reminderId, patch)
             // Turning it on goes straight to choosing, as on iOS.
             showDatePicker = on
@@ -219,9 +227,7 @@ struct ReminderDetails: View {
           selection: Binding(
             get: { dates.date(due.date) },
             set: { value in
-              var patch = ReminderPatch()
-              patch.due = .set(Due(date: dates.iso(value), time: reminder.due?.time))
-              store.update(reminderId, patch)
+              store.update(reminderId, dueChange(Due(date: dates.iso(value), time: reminder.due?.time), reminder))
             }),
           displayedComponents: .date
         )
@@ -359,22 +365,22 @@ struct ReminderDetails: View {
           .autocorrectionDisabled()
           .focused($focus, equals: .tag)
           .submitLabel(.done)
-          .onSubmit { addTag(reminder) }
+          .onSubmit(addTag)
           .onChange(of: tag) { _, value in
             // A space or a comma ends a tag, as in the web app.
-            if value.hasSuffix(" ") || value.hasSuffix(",") { addTag(reminder) }
+            if value.hasSuffix(" ") || value.hasSuffix(",") { addTag() }
           }
       }
       .padding(.vertical, 4)
     }
   }
 
-  private func addTag(_ reminder: Reminder) {
+  private func addTag() {
     let value = tag.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ",")))
       .replacingOccurrences(of: "^#", with: "", options: .regularExpression)
       .replacingOccurrences(of: "\\s+", with: "-", options: .regularExpression)
     tag = ""
-    guard !value.isEmpty, !reminder.tags.contains(value) else { return }
+    guard let reminder, !value.isEmpty, !reminder.tags.contains(value) else { return }
     var patch = ReminderPatch()
     patch.tags = .set(reminder.tags + [value])
     store.update(reminderId, patch)
@@ -394,6 +400,17 @@ struct ReminderDetails: View {
   // ---------- Bindings ----------
 
   private static let addPerson = "__add-person__"
+
+  /// A new date, and the end of its repetition moved along if it would now come before it.
+  private func dueChange(_ due: Due, _ reminder: Reminder) -> ReminderPatch {
+    var patch = ReminderPatch()
+    patch.due = .set(due)
+    if var r = reminder.repeat, let until = r.until, until < due.date {
+      r.until = due.date
+      patch.repeat = .set(r)
+    }
+    return patch
+  }
 
   private func priority(_ reminder: Reminder) -> Binding<Int> {
     Binding(
@@ -479,30 +496,47 @@ struct ReminderDetails: View {
   private func load() {
     guard !loaded, let reminder else { return }
     loaded = true
-    title = reminder.title
-    notes = reminder.notes ?? ""
-    url = reminder.url ?? ""
+    title = Draft(reminder.title)
+    notes = Draft(reminder.notes ?? "")
+    url = Draft(reminder.url ?? "")
   }
 
-  /// Saves the typed text.
+  /// Saves what was typed, and only that: what others changed meanwhile in the fields left alone stays.
   private func flush() {
-    guard let reminder else { return }
+    guard reminder != nil else { return }
     var patch = ReminderPatch()
-    let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-    if !trimmed.isEmpty, trimmed != reminder.title { patch.title = .set(trimmed) }
-    if notes != (reminder.notes ?? "") { patch.notes = notes.isEmpty ? .clear : .set(notes) }
-    let link = url.trimmingCharacters(in: .whitespacesAndNewlines)
-    if link != (reminder.url ?? "") { patch.url = link.isEmpty ? .clear : .set(link) }
+    if title.edited {
+      let trimmed = title.text.trimmingCharacters(in: .whitespacesAndNewlines)
+      // A title can't be erased here: it comes back.
+      if trimmed.isEmpty {
+        title.revert()
+      } else {
+        patch.title = .set(trimmed)
+        title.saved(trimmed)
+      }
+    }
+    if notes.edited {
+      patch.notes = notes.text.isEmpty ? .clear : .set(notes.text)
+      notes.saved(notes.text)
+    }
+    if url.edited {
+      let link = url.text.trimmingCharacters(in: .whitespacesAndNewlines)
+      patch.url = link.isEmpty ? .clear : .set(link)
+      url.saved(link)
+    }
     store.update(reminderId, patch)
   }
 
-  /// Leaving the details: save, and drop a reminder that never got a title.
+  /// Leaving the details: save. A reminder opened here while it was being made, before it had a title, goes if it
+  /// still has none, as ending editing would have done; any other stays, even untitled (someone may be typing it).
   private func leave() {
     flush()
-    guard let reminder, reminder.title.trimmingCharacters(in: .whitespaces).isEmpty,
-      title.trimmingCharacters(in: .whitespaces).isEmpty
-    else { return }
-    store.dispatch(.deleteReminder(id: reminderId))
+    addTag()
+    guard router.untitledDetails == reminderId, router.selectedReminder == nil else { return }
+    router.untitledDetails = nil
+    guard let reminder, reminder.title.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+    ReminderActions(store: store, toaster: toaster).finishEditing(
+      reminderId, title: Draft(), notes: Draft(reminder.notes ?? ""))
   }
 
   private func close() {
@@ -519,6 +553,7 @@ struct ReminderDetails: View {
 /// A subtask in the details: its checkbox and title; a tap opens it.
 private struct SubtaskRow: View {
   @Environment(Store.self) private var store
+  @Environment(Toaster.self) private var toaster
   let reminder: Reminder
   let tint: Color
   let open: () -> Void
@@ -526,7 +561,7 @@ private struct SubtaskRow: View {
   var body: some View {
     HStack(spacing: 12) {
       Button {
-        store.setCompleted(reminder.id, !reminder.completed)
+        ReminderActions(store: store, toaster: toaster).toggle(reminder)
       } label: {
         Image(systemName: reminder.completed ? "largecircle.fill.circle" : "circle")
           .font(.title3)

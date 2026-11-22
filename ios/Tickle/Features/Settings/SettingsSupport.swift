@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 // Small pieces the settings, sharing and joining screens share (src/components/Sharing.tsx and People.tsx).
 
@@ -21,12 +22,13 @@ func syncStatusText(_ store: Store) -> String {
 func inviteKey(from text: String) -> String? {
   let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
   let key: String
-  if let match = value.firstMatch(of: /rejoindre=([\w-]+)/) {
+  if let match = value.firstMatch(of: /rejoindre=([A-Za-z0-9_-]+)/) {
     key = String(match.1)
   } else {
     key = value
   }
-  return key.wholeMatch(of: /[\w-]{20,}/) != nil ? key : nil
+  // The keys the server routes (worker/index.ts).
+  return key.wholeMatch(of: /[A-Za-z0-9_-]{16,64}/) != nil ? key : nil
 }
 
 /// What joining does to this phone's own reminders.
@@ -44,10 +46,16 @@ func currentMember(_ store: Store, _ push: Push) -> Member? {
   push.meId.flatMap { id in store.space.members.first { $0.id == id } }
 }
 
-/// Copies to the clipboard and says so, as the web app's `copy`.
+/// Copies to the clipboard and says so, as the web app's `copy`. A secret (an agent's token) doesn't stay there.
 @MainActor
-func copyToClipboard(_ text: String, _ toaster: Toaster) {
-  UIPasteboard.general.string = text
+func copyToClipboard(_ text: String, _ toaster: Toaster, secret: Bool = false) {
+  if secret {
+    UIPasteboard.general.setItems(
+      [[UTType.utf8PlainText.identifier: text]],
+      options: [.expirationDate: Date.now.addingTimeInterval(120), .localOnly: true])
+  } else {
+    UIPasteboard.general.string = text
+  }
   toaster.show("Copié")
 }
 

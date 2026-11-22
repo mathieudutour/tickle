@@ -45,13 +45,13 @@ private struct PersonRow: View {
   let remove: () -> Void
   @Environment(Store.self) private var store
   @Environment(Push.self) private var push
-  @State private var name = ""
+  @State private var name = Draft()
   @FocusState private var focused: Bool
 
   var body: some View {
     HStack(spacing: 12) {
       PeopleAvatar(member: member, size: 34)
-      TextField("Prénom", text: $name)
+      TextField("Prénom", text: $name.text)
         .focused($focused)
         .submitLabel(.done)
         .onSubmit(rename)
@@ -64,9 +64,11 @@ private struct PersonRow: View {
           .controlSize(.small)
       }
     }
-    .onAppear { name = member.name }
-    .onChange(of: member.name) { _, new in if !focused { name = new } }
+    .onAppear { name = Draft(member.name) }
+    .onChange(of: member.name) { _, new in name.update(new) }
     .onChange(of: focused) { _, isFocused in if !isFocused { rename() } }
+    // Back, or another screen on iPad, with the field still focused.
+    .onDisappear(perform: rename)
     .swipeActions {
       Button("Retirer", role: .destructive, action: remove)
     }
@@ -75,12 +77,15 @@ private struct PersonRow: View {
     }
   }
 
+  /// Only a name typed here is sent: a rename made elsewhere meanwhile stays.
   private func rename() {
-    let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+    guard name.edited else { return }
+    let trimmed = String(name.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
     if trimmed.isEmpty {
-      name = member.name
-    } else if trimmed != member.name {
+      name.revert()
+    } else {
       store.dispatch(.renameMember(id: member.id, name: trimmed))
+      name.saved(trimmed)
     }
   }
 }

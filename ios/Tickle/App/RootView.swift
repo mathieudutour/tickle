@@ -20,7 +20,8 @@ struct RootView: View {
     }
     // Below the sheet, so the sheet's content can show toasts too.
     .environment(toaster)
-    .onChange(of: store.notice) { _, notice in
+    // Initial too: a notice that came while the app was in the background (a silent push) shows once it's opened.
+    .onChange(of: store.notice, initial: true) { _, notice in
       guard let notice else { return }
       toaster.show(notice)
       store.notice = nil
@@ -55,12 +56,15 @@ private struct StackRoot: View {
     }
     .sheet(item: Binding(get: { router.selectedReminder.map(ReminderID.init) }, set: { router.selectedReminder = $0?.id })) {
       ReminderDetails(reminderId: $0.id)
+        // The sheet covers the app's toasts: « Annuler » after checking a subtask shows here.
+        .overlay(alignment: .bottom) { ToastOverlay() }
     }
   }
 }
 
 private struct SplitRoot: View {
   @Environment(Router.self) private var router
+  @Environment(Store.self) private var store
   /// All three columns, even in portrait, where iOS would otherwise show only the details.
   @State private var columns = NavigationSplitViewVisibility.all
 
@@ -69,10 +73,12 @@ private struct SplitRoot: View {
       HomeView()
     } content: {
       NavigationStack {
-        RouteView(route: router.selection ?? .today)
+        // A screen of its own for each list or tag: what's expanded, scrolled or selected in one isn't in the next.
+        RouteView(route: router.selection ?? .today).id(router.selection)
       }
     } detail: {
-      if let id = router.selectedReminder {
+      // A reminder deleted meanwhile (here, elsewhere, with its list) leaves the placeholder, as on the web.
+      if let id = router.selectedReminder, store.space.reminders[id] != nil {
         ReminderDetails(reminderId: id).id(id)
       } else {
         ContentUnavailableView("Aucun rappel sélectionné", systemImage: "checklist", description: Text("Choisis un rappel pour voir ses détails."))

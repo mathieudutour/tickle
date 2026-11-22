@@ -239,7 +239,8 @@ struct SpaceLookup {
       ?? ListColor.allCases[space.members.count % ListColor.allCases.count]
     let member = Member(id: newId(), name: trimmed, color: color)
     store.dispatch(.addMember(member))
-    return member
+    // The space has room for 20 people: past that, nobody was added.
+    return store.space.members.contains { $0.id == member.id } ? member : nil
   }
 }
 

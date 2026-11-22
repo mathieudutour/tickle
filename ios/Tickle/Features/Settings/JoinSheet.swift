@@ -22,6 +22,7 @@ struct JoinSheet: View {
             .multilineTextAlignment(.center)
           VStack(spacing: 8) {
             Button {
+              router.leaveSpace()
               store.join(joinKey)
               router.joinKey = nil
               toaster?.show("Bienvenue ! Les listes partagées arrivent…")
@@ -62,6 +63,7 @@ struct JoinSheet: View {
 /// don't open the app.
 struct JoinWithLinkSheet: View {
   @Environment(Store.self) private var store
+  @Environment(Router.self) private var router
   @Environment(Toaster.self) private var toaster
   @Environment(\.dismiss) private var dismiss
   @State private var link = ""
@@ -105,6 +107,7 @@ struct JoinWithLinkSheet: View {
     guard let key = inviteKey(from: link) else { return }
     dismiss()
     if key == store.key { return toaster.show("Tu partages déjà ces listes") }
+    router.leaveSpace()
     store.join(key)
     toaster.show("Bienvenue ! Les listes partagées arrivent…")
   }

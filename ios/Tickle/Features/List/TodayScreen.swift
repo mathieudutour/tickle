@@ -51,7 +51,12 @@ struct TodayScreen: View {
   var body: some View {
     let groups = groups
     let today = store.now.date
-    let ids = groups.flatMap { $0.reminders.map(\.id) }
+    // One flat sequence with the groups' titles in it, as in a list: a reminder moving to another group (a date or
+    // time changed while it's edited) stays the same row, and keeps what's being typed in it.
+    let items = groups.flatMap { group in
+      [ListItem.header(group.id)]
+        + group.reminders.flatMap { reminderItems($0, in: store.space, expanded: expanded, showCompleted: false, linger: linger) }
+    }
     List(selection: selection) {
       Text("Aujourd’hui")
         .font(.largeTitle.bold())
@@ -65,26 +70,30 @@ struct TodayScreen: View {
           .listRowSeparator(.hidden)
           .selectionDisabled()
       }
-      ForEach(groups) { group in
-        SwiftUI.Section {
-          ForEach(group.reminders.flatMap { reminderItems($0, in: store.space, expanded: expanded, showCompleted: false, linger: linger) }) { item in
-            if case .reminder(let id, let depth) = item, let reminder = store.space.reminders[id] {
-              ReminderRow(
-                reminder: reminder, showList: depth == 0, timeOnly: true, depth: depth, expanded: expanded.contains(id),
-                onToggleExpand: { toggle(id) }, continueWith: ContinueDefaults(due: Due(date: today)), linger: linger)
-            }
+      ForEach(items) { item in
+        switch item {
+        case .header(let id):
+          if let group = groups.first(where: { $0.id == id }) {
+            Text(group.title)
+              .font(.title3.bold())
+              .foregroundStyle(group.late ? Color.red : Color.primary)
+              .padding(.top, 14)
+              .listRowSeparator(.hidden, edges: .top)
+              .selectionDisabled()
+              .accessibilityAddTraits(.isHeader)
           }
-        } header: {
-          Text(group.title)
-            .font(.title3.bold())
-            .foregroundStyle(group.late ? Color.red : Color.primary)
-            .textCase(nil)
+        case .reminder(let id, let depth):
+          if let reminder = store.space.reminders[id] {
+            ReminderRow(
+              reminder: reminder, showList: depth == 0, timeOnly: true, depth: depth, expanded: expanded.contains(id),
+              onToggleExpand: { toggle(id) }, continueWith: ContinueDefaults(due: Due(date: today)), linger: linger)
+          }
+        case .quickAdd:
+          EmptyView()
         }
       }
-      SwiftUI.Section {
-        QuickAddRow(defaults: EntryDefaults(listId: store.space.firstListId, date: today))
-          .selectionDisabled()
-      }
+      QuickAddRow(defaults: EntryDefaults(listId: store.space.firstListId, date: today))
+        .selectionDisabled()
       if groups.isEmpty {
         EmptyState(art: .allDone, text: "Rien d’autre pour aujourd’hui")
           .listRowSeparator(.hidden)
@@ -95,7 +104,7 @@ struct TodayScreen: View {
     .navigationTitle(titleHidden ? "Aujourd’hui" : "")
     .navigationBarTitleDisplayMode(.inline)
     .sheet(isPresented: $newReminder) { NewReminderSheet() }
-    .reminderKeyboard(reminders: ids, newReminder: $newReminder)
+    .reminderKeyboard(reminders: items.compactMap(\.reminderId), newReminder: $newReminder)
   }
 
   private func toggle(_ id: String) {

@@ -39,23 +39,24 @@ struct AgentsSection: View {
   private var endpoint: String { store.server.appending(path: "api/mcp").absoluteString }
 
   var body: some View {
-    Group {
-      if let created {
-        createdRow(created)
-      }
-      ForEach(agents ?? []) { agent in
-        HStack(spacing: 12) {
-          Text("🤖").font(.title2)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(agent.label)
-            Text(agent.lastUsed).font(.footnote).foregroundStyle(.secondary)
-          }
-          Spacer()
-          Button("Révoquer", role: .destructive) { revoking = agent }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+    if let created {
+      createdRow(created)
+    }
+    ForEach(agents ?? []) { agent in
+      HStack(spacing: 12) {
+        Text("🤖").font(.title2)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(agent.label)
+          Text(agent.lastUsed).font(.footnote).foregroundStyle(.secondary)
         }
+        Spacer()
+        Button("Révoquer", role: .destructive) { revoking = agent }
+          .buttonStyle(.bordered)
+          .controlSize(.small)
       }
+    }
+    // The section's loading and its dialog hang on this one row, always there: on a Group they'd be on every row.
+    VStack {
       if adding {
         HStack {
           TextField("Nom de l’agent", text: $label)
@@ -72,9 +73,16 @@ struct AgentsSection: View {
         } label: {
           Label("Connecter un agent", systemImage: "cpu")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
-    .task(id: spaceKey) { await load() }
+    .task(id: spaceKey) {
+      // Another space: nothing of the previous one's agents stays, not even its new token.
+      agents = nil
+      created = nil
+      revoking = nil
+      await load()
+    }
     .confirmationDialog(
       revoking.map { "Révoquer l’accès de \($0.label) ?" } ?? "",
       isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }),
@@ -104,9 +112,9 @@ struct AgentsSection: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
       HStack {
-        Button("Copier la configuration") { copyToClipboard(config, toaster) }
+        Button("Copier la configuration") { copyToClipboard(config, toaster, secret: true) }
           .buttonStyle(.borderedProminent)
-        Button("Copier le jeton") { copyToClipboard(created.token, toaster) }
+        Button("Copier le jeton") { copyToClipboard(created.token, toaster, secret: true) }
           .buttonStyle(.bordered)
       }
       .controlSize(.small)

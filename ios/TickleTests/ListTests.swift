@@ -10,6 +10,33 @@ final class ListTests: XCTestCase {
       createdAt: "2026-11-21T10:00:00.000Z", order: order)
   }
 
+  /// A field left alone takes others' changes; only what's typed is sent.
+  func testDraftsKeepOthersChanges() {
+    var draft = Draft("Lait")
+    draft.update("Lait d’avoine")
+    XCTAssertEqual(draft.text, "Lait d’avoine")
+    XCTAssertFalse(draft.edited, "nothing typed: nothing to send")
+    draft.text = "Lait demi-écrémé"
+    draft.update("Lait entier")
+    XCTAssertEqual(draft.text, "Lait demi-écrémé", "what's typed stays")
+    XCTAssertTrue(draft.edited)
+    draft.saved("Lait demi-écrémé")
+    XCTAssertFalse(draft.edited)
+  }
+
+  /// On iPad, another screen beside the sidebar closes the details of the previous one.
+  func testAnotherScreenClosesTheDetails() {
+    let router = Router()
+    router.selection = .list("courses")
+    router.selectedReminder = "r1"
+    router.selection = .today
+    XCTAssertNil(router.selectedReminder)
+    router.path = [.list("rappels")]
+    router.editingReminder = "r2"
+    router.path = []
+    XCTAssertNil(router.editingReminder, "going back ends editing in place")
+  }
+
   func testOrderBetweenNeighbours() {
     XCTAssertEqual(orderBetween(nil, 3), 2)
     XCTAssertEqual(orderBetween(3, nil), 4)

@@ -155,9 +155,14 @@ struct CheckButton: View {
   let tint: Color
   let title: String
   let action: () -> Void
+  /// Checked here: the success haptic is for this, not for someone else's completion coming in.
+  @State private var checks = 0
 
   var body: some View {
-    Button(action: action) {
+    Button {
+      if !completed { checks += 1 }
+      action()
+    } label: {
       ZStack {
         Circle()
           .strokeBorder(completed ? tint : Color(.systemGray3), lineWidth: 1.5)
@@ -170,7 +175,7 @@ struct CheckButton: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.borderless)
-    .sensoryFeedback(.success, trigger: completed) { _, now in now }
+    .sensoryFeedback(.success, trigger: checks)
     .animation(.snappy(duration: 0.2), value: completed)
     .accessibilityLabel(completed ? "Rouvrir \(title)" : "Terminer \(title)")
     .accessibilityAddTraits(completed ? .isSelected : [])

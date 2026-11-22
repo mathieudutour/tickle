@@ -91,16 +91,31 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     let reminderId = info["reminderId"] as? String
     let url = info["url"] as? String
     let action = response.actionIdentifier
-    await MainActor.run {
-      if action == Self.doneAction, let reminderId {
-        // Done from the notification: complete it and send it before iOS suspends the app again.
+    let delivered = response.notification.date
+    await respond(action: action, reminderId: reminderId, url: url, delivered: delivered)
+  }
+
+  /// iOS may suspend the app again as soon as this returns: what it does is sent first.
+  private func respond(action: String, reminderId: String?, url: String?, delivered: Date) async {
+    // A reminder made elsewhere may not have reached this phone yet (silent pushes are throttled).
+    if let reminderId, store.space.reminders[reminderId] == nil { await store.syncOnce(timeout: .seconds(10)) }
+    if action == Self.doneAction, let reminderId {
+      if let reminder = store.space.reminders[reminderId], !reminder.completed, !movedOn(reminder, since: delivered) {
         store.setCompleted(reminderId, true)
-        Task { await store.syncOnce(timeout: .seconds(15)) }
-      } else if let reminderId {
-        router.open(reminder: reminderId, in: store)
-      } else if url?.contains("aujourdhui") == true {
-        router.show(.today)
       }
+      await store.syncOnce(timeout: .seconds(15))
+    } else if let reminderId {
+      router.open(reminder: reminderId, in: store)
+    } else if url?.contains("aujourdhui") == true {
+      router.show(.today)
     }
+  }
+
+  /// A repeating reminder already done for the time this alert was about (« Fait » on its early alert, then on its
+  /// alert on time) is due later now: doing it again would skip its next time.
+  private func movedOn(_ reminder: Reminder, since delivered: Date) -> Bool {
+    guard reminder.repeat != nil, let due = reminder.due else { return false }
+    let at = store.lookup.household.date(due.date, time: due.time ?? "23:59")
+    return at > delivered.addingTimeInterval(TimeInterval((reminder.early ?? 0) * 60 + 300))
   }
 }
