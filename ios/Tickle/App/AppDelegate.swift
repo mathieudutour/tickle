@@ -75,27 +75,41 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
   // ---------- Notifications ----------
 
+  // The completion-handler forms, not the `async` ones: for an `async` one, Swift calls UIKit's handler from the
+  // thread the method ended on, off the main thread here, and UIKit asserts it's on the main thread (a tapped alert
+  // crashed the app). These answer on the main thread.
+
   /// Alerts show even with the app open, as they do in the web app.
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter,
-    willPresent notification: UNNotification
-  ) async -> UNNotificationPresentationOptions {
-    [.banner, .list, .sound]
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
+  ) {
+    let options: UNNotificationPresentationOptions = [.banner, .list, .sound]
+    if Thread.isMainThread {
+      completionHandler(options)
+    } else {
+      DispatchQueue.main.async { completionHandler(options) }
+    }
   }
 
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter,
-    didReceive response: UNNotificationResponse
-  ) async {
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+  ) {
     let info = response.notification.request.content.userInfo
     let reminderId = info["reminderId"] as? String
     let url = info["url"] as? String
     let action = response.actionIdentifier
     let delivered = response.notification.date
-    await respond(action: action, reminderId: reminderId, url: url, delivered: delivered)
+    Task { @MainActor in
+      await self.respond(action: action, reminderId: reminderId, url: url, delivered: delivered)
+      completionHandler()
+    }
   }
 
-  /// iOS may suspend the app again as soon as this returns: what it does is sent first.
+  /// iOS may suspend the app again as soon as the alert is answered: what it does is sent first.
   private func respond(action: String, reminderId: String?, url: String?, delivered: Date) async {
     // A reminder made elsewhere may not have reached this phone yet (silent pushes are throttled).
     if let reminderId, store.space.reminders[reminderId] == nil { await store.syncOnce(timeout: .seconds(10)) }
