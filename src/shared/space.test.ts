@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alertsOf, nextSummaryAt, summaryOf } from "../lib/alerts";
+import { alertsOf, nextSummaryAt, summaryOf, todayFor } from "../lib/alerts";
 import { zonedInstant } from "../lib/dates";
 import {
   freshSpace,
@@ -298,6 +298,9 @@ describe("morning summary", () => {
       "2 rappels aujourd’hui, dont 1 en retard",
     );
     expect(summaryOf(freshSpace(TZ), "2026-11-17")).toBeNull();
+    // The app icon's badge counts the same.
+    expect(todayFor(space, "2026-11-17")).toHaveLength(3);
+    expect(todayFor(space, "2026-11-17", "tom")).toHaveLength(2);
   });
 
   it("is due at its time today, or tomorrow once sent or long past", () => {

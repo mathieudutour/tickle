@@ -52,14 +52,16 @@ export const SUMMARY_GRACE_MS = 60 * 60 * 1000;
  * A device's morning summary: « 3 rappels aujourd’hui, dont 1 en retard », with the first few titles. Only what's for
  * its member (theirs and nobody's), and nothing when there's nothing to say.
  */
+/** What « Aujourd’hui » shows a member: open reminders due today or late, theirs and nobody's. */
+export const todayFor = (space: Space, today: string, memberId?: string) =>
+  dueBy(space, today).filter((r) => !memberId || !r.assignee || r.assignee === memberId);
+
 export function summaryOf(
   space: Space,
   today: string,
   memberId?: string,
 ): { title: string; body: string } | null {
-  const reminders = dueBy(space, today).filter(
-    (r) => !memberId || !r.assignee || r.assignee === memberId,
-  );
+  const reminders = todayFor(space, today, memberId);
   if (!reminders.length) return null;
   const late = reminders.filter((r) => r.due!.date < today).length;
   const count = reminders.length;

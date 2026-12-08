@@ -2,7 +2,7 @@ import { buildPushHTTPRequest, type PushSubscription } from "@pushforge/builder"
 import { DurableObject } from "cloudflare:workers";
 import { createTools } from "../src/agents/tools";
 import { apnsConfig, isApnsDevice, sendApns, type ApnsDevice } from "./apns";
-import { alertsOf, nextSummaryAt, summaryOf } from "../src/lib/alerts";
+import { alertsOf, nextSummaryAt, summaryOf, todayFor } from "../src/lib/alerts";
 import { isTime, nowIn } from "../src/lib/dates";
 import { newId } from "../src/lib/views";
 import { handleMcp } from "../src/shared/mcp";
@@ -430,6 +430,8 @@ export class Space extends DurableObject<Env> {
     const contact =
       (await this.ctx.storage.get<string>(CONTACT_KEY)) ?? "mailto:tickle@example.com";
     const config = apnsConfig(this.env);
+    const space = this.server?.space;
+    const today = space && nowIn(space.timeZone, new Date()).date;
     const gone = new Set<string>();
     await Promise.all(
       messages.map(async ({ device, payload }) => {
@@ -446,6 +448,8 @@ export class Space extends DurableObject<Env> {
                   "thread-id": tag === "summary" ? "summary" : "reminders",
                   // Offers « Fait » on the notification (ios/Tickle/App/AppDelegate.swift).
                   ...(data.reminderId ? { category: "reminder" } : {}),
+                  // The app icon shows what « Aujourd’hui » counts, even while the app is closed.
+                  ...(space && today ? { badge: todayFor(space, today, device.memberId).length } : {}),
                 },
                 ...data,
               },

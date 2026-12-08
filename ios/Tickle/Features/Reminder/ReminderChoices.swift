@@ -149,6 +149,9 @@ struct SpaceLookup {
     me == nil || reminder.assignee == nil || reminder.assignee == me?.id
   }
 
+  /// What « Aujourd’hui » counts, and the app icon's badge shows (todayFor in src/lib/alerts.ts).
+  func todayCount(_ me: Member?) -> Int { dueBy(now.date).filter { isForMe($0, me) }.count }
+
   private func isTopLevel(_ r: Reminder) -> Bool { r.parentId.map { space.reminders[$0] == nil } ?? true }
 
   /// Open top-level reminders due on or before `date`, overdue ones included (dueBy in src/lib/views.ts).

@@ -94,7 +94,7 @@ struct HomeView: View {
             .background(Color.accentColor, in: Circle())
           Text("Aujourd’hui").font(.body.weight(.semibold))
           Spacer()
-          Text("\(store.lookup.dueBy(store.now.date).filter { store.lookup.isForMe($0, me) }.count)")
+          Text("\(store.lookup.todayCount(me))")
             .foregroundStyle(.secondary)
             .monospacedDigit()
         }

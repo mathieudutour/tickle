@@ -13,12 +13,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
   let store = Store()
   let push = Push()
   let router = Router()
+  /// The count on the app icon, as last set.
+  private var badge: Int?
 
   func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     push.attach(store)
+    trackBadge()
     #if DEBUG
       router.openFromLaunchArguments(store)
     #endif
@@ -35,6 +38,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
       Task { @MainActor in self.refresh(task as! BGAppRefreshTask) }
     }
     return true
+  }
+
+  // ---------- Badge ----------
+
+  /// The app icon shows how many reminders « Aujourd’hui » has, kept up as the space, the day or « C’est moi »
+  /// change, here or in a background sync. While the app stays closed, alerts carry the count (worker/space.ts).
+  private func trackBadge() {
+    let count = withObservationTracking {
+      store.lookup.todayCount(store.lookup.me(push))
+    } onChange: {
+      Task { @MainActor [weak self] in self?.trackBadge() }
+    }
+    guard count != badge else { return }
+    badge = count
+    UNUserNotificationCenter.current().setBadgeCount(count, withCompletionHandler: nil)
   }
 
   // ---------- Background sync ----------
