@@ -41,7 +41,6 @@ struct HomeView: View {
     }
     .searchable(
       text: $query, placement: sidebar ? .sidebar : .navigationBarDrawer(displayMode: .always), prompt: "Rechercher")
-    .navigationTitle("Listes")
     .navigationBarTitleDisplayMode(.inline)
     .onAppear { router.homeAppeared() }
     .environment(\.editMode, $editMode)
@@ -188,21 +187,22 @@ struct HomeView: View {
   // ---------- Toolbar ----------
 
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-    ToolbarItemGroup(placement: .topBarTrailing) {
-      if !editMode.isEditing {
-        Button {
-          show(.settings)
+    ToolbarItem(placement: .topBarTrailing) {
+      if editMode.isEditing {
+        Button("OK") { withAnimation { editMode = .inactive } }
+          .fontWeight(.semibold)
+      } else {
+        Menu {
+          Button("Ajouter une liste", systemImage: "plus") { sheet = .newList }
+          Button("Modifier", systemImage: "pencil") { withAnimation { editMode = .active } }
+          Button("Réglages et partage", systemImage: "gearshape") { show(.settings) }
         } label: {
-          Image(systemName: "gearshape")
+          Label("Options des listes", systemImage: "ellipsis")
         }
-        .accessibilityLabel("Réglages et partage")
       }
-      Button(editMode.isEditing ? "OK" : "Modifier") {
-        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
-      }
-      .fontWeight(editMode.isEditing ? .semibold : .regular)
     }
     ToolbarItemGroup(placement: .bottomBar) {
+      Spacer()
       Button {
         // A new reminder goes to the list showing beside the sidebar.
         if sidebar, case .list(let id) = current {
@@ -211,16 +211,9 @@ struct HomeView: View {
           sheet = .newReminder(listId: nil)
         }
       } label: {
-        // Toolbars show a Label's icon only: the title is spelled out, as in Reminders. The sidebar is too narrow for
-        // both titles, so there it's the icon alone.
-        HStack(spacing: 6) {
-          Image(systemName: "plus.circle.fill").font(.title2)
-          if !sidebar { Text("Nouveau rappel").fontWeight(.semibold) }
-        }
+        Label("Nouveau rappel", systemImage: "plus")
+          .labelStyle(.iconOnly)
       }
-      .accessibilityLabel("Nouveau rappel")
-      Spacer()
-      Button("Ajouter une liste") { sheet = .newList }
     }
   }
 

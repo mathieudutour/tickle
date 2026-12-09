@@ -80,6 +80,7 @@ test("lists move by their handle in « Modifier »", async ({ page }) => {
   await page.locator(".back").click();
   await settle(page);
   for (const name of ["Courses", "Maison"]) {
+    await page.getByRole("button", { name: "Options des listes" }).click();
     await page.getByRole("button", { name: "Ajouter une liste" }).click();
     await page.getByLabel("Nom de la liste").fill(name);
     await page.getByRole("button", { name: "Créer la liste" }).click();
@@ -87,6 +88,7 @@ test("lists move by their handle in « Modifier »", async ({ page }) => {
     await page.locator(".back").click();
     await settle(page);
   }
+  await page.getByRole("button", { name: "Options des listes" }).click();
   await page.getByRole("button", { name: "Modifier" }).click();
   const touch = await finger(page);
   const handle = await centre(page.getByRole("button", { name: "Déplacer Maison" }));

@@ -133,6 +133,30 @@ final class ListUITests: XCTestCase {
     XCTAssertEqual(app.textFields["Titre"].value as? String, "Sortir le chien")
   }
 
+  @MainActor
+  func testHomeToolbar() {
+    let app = launchTickle(open: "none")
+    let menu = app.navigationBars.buttons["Options des listes"]
+    XCTAssertTrue(menu.waitForExistence(timeout: 5))
+    XCTAssertFalse(app.staticTexts["Listes"].exists)
+    let add = app.toolbars.buttons["Nouveau rappel"]
+    XCTAssertGreaterThan(add.frame.midX, app.frame.midX)
+
+    menu.tap()
+    app.buttons["Modifier"].tap()
+    XCTAssertTrue(app.buttons["Modifier Rappels"].waitForExistence(timeout: 3))
+    app.navigationBars.buttons["OK"].tap()
+
+    menu.tap()
+    app.buttons["Ajouter une liste"].tap()
+    XCTAssertTrue(app.navigationBars["Nouvelle liste"].waitForExistence(timeout: 3))
+    app.buttons["Annuler"].tap()
+
+    menu.tap()
+    app.buttons["Réglages et partage"].tap()
+    XCTAssertTrue(app.navigationBars["Réglages"].waitForExistence(timeout: 3))
+  }
+
   /// « Ajouter et détailler… » opens the new reminder's details once the sheet is gone.
   func testAddAndDetail() throws {
     let app = launchTickle(open: "none")

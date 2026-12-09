@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23094" targetRuntime="iOS.CocoaTouch" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="split">
+    <device id="ipad11_0rounded" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23094"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="System colors in document resources" minToolsVersion="11.0"/>
+    </dependencies>
+    <scenes>
+        <scene sceneID="split-scene">
+            <objects>
+                <splitViewController allowDoubleColumnStyle="YES" preferredDisplayMode="twoBeside" id="split" sceneMemberID="viewController">
+                    <connections>
+                        <segue destination="masterViewController" kind="relationship" relationship="masterViewController" id="masterViewController-link"/>
+                        <segue destination="supplementaryViewController" kind="relationship" relationship="supplementaryViewController" id="supplementaryViewController-link"/>
+                        <segue destination="detailViewController" kind="relationship" relationship="detailViewController" id="detailViewController-link"/>
+                        <segue destination="compact" kind="relationship" relationship="compactViewController" id="compact-link"/>
+                    </connections>
+                </splitViewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="split-sceneresponder" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+        <scene sceneID="masterViewController-scene">
+            <objects>
+                <viewController id="masterViewController" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="master">
+                        <rect key="frame" x="0" y="0" width="290" height="820"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <view id="master-content" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO">
+                                <rect key="frame" x="16" y="85" width="258" height="270"/>
+                                <subviews>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-search" userLabel="Search">
+                                        <rect key="frame" x="0" y="0" width="248" height="44"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="22.0">
+                                                <color key="backgroundColor" systemColor="quaternarySystemFillColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-search-label" userLabel="Search placeholder">
+                                        <rect key="frame" x="16" y="17" width="90" height="10"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="5.0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-selected-today" userLabel="Selected Today row">
+                                        <rect key="frame" x="0" y="60" width="248" height="54"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="22.0">
+                                                <color key="backgroundColor" systemColor="tertiarySystemFillColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-today-row" userLabel="Today badge">
+                                        <rect key="frame" x="16" y="70" width="32" height="32"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="16.0">
+                                                <color key="backgroundColor" red="0.86" green="0.39" blue="0.51" alpha="0.38" colorSpace="custom" customColorSpace="sRGB"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-today-label" userLabel="Today title">
+                                        <rect key="frame" x="60" y="80" width="92" height="12"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="6.0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-list-heading" userLabel="Lists heading">
+                                        <rect key="frame" x="16" y="141" width="72" height="9"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="4.5">
+                                                <color key="backgroundColor" systemColor="tertiaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-badge-0" userLabel="List badge">
+                                        <rect key="frame" x="16" y="176" width="32" height="32"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="16.0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-name-0" userLabel="List name">
+                                        <rect key="frame" x="60" y="186" width="82" height="12"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="6.0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-badge-1" userLabel="List badge">
+                                        <rect key="frame" x="16" y="230" width="32" height="32"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="16.0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-name-1" userLabel="List name">
+                                        <rect key="frame" x="60" y="240" width="70" height="12"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="6.0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="ellipsis" catalog="system" id="sidebar-options">
+                                        <rect key="frame" x="174" y="-44" width="22" height="22"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxY="YES"/>
+                                        <color key="tintColor" systemColor="tertiaryLabelColor"/>
+                                    </imageView>
+                                </subviews>
+                            </view>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="plus" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="sidebar-new-reminder">
+                                <rect key="frame" x="244" y="784" width="28" height="28"/>
+                                <color key="tintColor" systemColor="tertiaryLabelColor"/>
+                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="28"/>
+                            </imageView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="master-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="master-content" firstAttribute="leading" secondItem="master-safe" secondAttribute="leading" constant="16" id="master-content-leading"/>
+                            <constraint firstItem="master-content" firstAttribute="top" secondItem="master-safe" secondAttribute="top" id="master-content-top" constant="13"/>
+                            <constraint firstItem="master-content" firstAttribute="trailing" secondItem="master-safe" secondAttribute="trailing" constant="-16" id="master-content-trailing"/>
+                            <constraint firstItem="master-content" firstAttribute="height" constant="270" id="master-content-height"/>
+                            <constraint firstItem="sidebar-new-reminder" firstAttribute="trailing" secondItem="master" secondAttribute="trailing" constant="-18" id="new-reminder-trailing"/>
+                            <constraint firstItem="sidebar-new-reminder" firstAttribute="bottom" secondItem="master" secondAttribute="bottom" constant="-8" id="new-reminder-bottom"/>
+                            <constraint firstItem="sidebar-new-reminder" firstAttribute="width" constant="28" id="new-reminder-width"/>
+                            <constraint firstItem="sidebar-new-reminder" firstAttribute="height" constant="28" id="new-reminder-height"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="masterViewController-sceneresponder" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+        <scene sceneID="supplementaryViewController-scene">
+            <objects>
+                <viewController id="supplementaryViewController" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="supplementary">
+                        <rect key="frame" x="0" y="0" width="320" height="820"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <view id="supplementary-content" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO">
+                                <rect key="frame" x="16" y="88" width="288" height="270"/>
+                                <subviews>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-today-heading" userLabel="Today heading">
+                                        <rect key="frame" x="0" y="24" width="177" height="22"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="6.0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-section" userLabel="Reminder section">
+                                        <rect key="frame" x="0" y="106" width="82" height="12"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="4.5">
+                                                <color key="backgroundColor" systemColor="tertiaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-reminder-check-0" userLabel="Reminder checkbox">
+                                        <rect key="frame" x="3" y="156" width="23" height="23"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="11.5">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-reminder-name-0" userLabel="Reminder title">
+                                        <rect key="frame" x="42" y="159" width="154" height="12"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="6.0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-reminder-list-0" userLabel="Reminder list">
+                                        <rect key="frame" x="42" y="178" width="55" height="7"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="3.5">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-reminder-check-1" userLabel="Reminder checkbox">
+                                        <rect key="frame" x="3" y="210" width="23" height="23"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="11.5">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-reminder-name-1" userLabel="Reminder title">
+                                        <rect key="frame" x="42" y="213" width="122" height="12"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="6.0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-reminder-list-1" userLabel="Reminder list">
+                                        <rect key="frame" x="42" y="232" width="55" height="7"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="3.5">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                </subviews>
+                            </view>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="supplementary-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="supplementary-content" firstAttribute="leading" secondItem="supplementary-safe" secondAttribute="leading" constant="16" id="supplementary-content-leading"/>
+                            <constraint firstItem="supplementary-content" firstAttribute="top" secondItem="supplementary-safe" secondAttribute="top" id="supplementary-content-top" constant="13"/>
+                            <constraint firstItem="supplementary-content" firstAttribute="trailing" secondItem="supplementary-safe" secondAttribute="trailing" constant="-16" id="supplementary-content-trailing"/>
+                            <constraint firstItem="supplementary-content" firstAttribute="height" constant="270" id="supplementary-content-height"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="supplementaryViewController-sceneresponder" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+        <scene sceneID="detailViewController-scene">
+            <objects>
+                <viewController id="detailViewController" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="detail">
+                        <rect key="frame" x="0" y="0" width="500" height="820"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <view id="detail-content" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO">
+                                <rect key="frame" x="120" y="380" width="260" height="116"/>
+                                <subviews>
+                                    <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="checklist" catalog="system" id="detail-symbol">
+                                        <rect key="frame" x="103" y="0" width="54" height="54"/>
+                                        <color key="tintColor" systemColor="tertiaryLabelColor"/>
+                                        <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="48" weight="medium"/>
+                                    </imageView>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-detail-title" userLabel="Empty detail title">
+                                        <rect key="frame" x="15" y="75" width="230" height="14"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="6.0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="pad-detail-caption" userLabel="Empty detail caption">
+                                        <rect key="frame" x="22" y="100" width="216" height="9"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="4.5">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                </subviews>
+                            </view>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="detail-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="detail-content" firstAttribute="centerX" secondItem="detail" secondAttribute="centerX" id="detail-content-centerX"/>
+                            <constraint firstItem="detail-content" firstAttribute="centerY" secondItem="detail" secondAttribute="centerY" constant="25" id="detail-content-centerY"/>
+                            <constraint firstItem="detail-content" firstAttribute="width" constant="260" id="detail-content-width"/>
+                            <constraint firstItem="detail-content" firstAttribute="height" constant="116" id="detail-content-height"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="detailViewController-sceneresponder" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+        <scene sceneID="compact-scene">
+            <objects>
+                <viewControllerPlaceholder storyboardName="LaunchScreen" id="compact" sceneMemberID="viewController"/>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="compact-responder" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+    </scenes>
+    <resources>
+        <systemColor name="systemBackgroundColor">
+            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
+        <systemColor name="quaternaryLabelColor">
+            <color red="0.235" green="0.235" blue="0.263" alpha="0.18" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+        <systemColor name="tertiaryLabelColor">
+            <color red="0.235" green="0.235" blue="0.263" alpha="0.3" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+        <image name="checklist" catalog="system" width="128" height="113"/>
+        <systemColor name="quaternarySystemFillColor">
+            <color red=".455" green=".455" blue=".502" alpha=".08" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+        <systemColor name="tertiarySystemFillColor">
+            <color red=".455" green=".455" blue=".502" alpha=".12" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+        <image name="ellipsis" catalog="system" width="128" height="32"/>
+        <image name="plus" catalog="system" width="128" height="124"/>
+    </resources>
+</document>

@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23094" targetRuntime="iOS.CocoaTouch" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="launch-controller">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23094"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="System colors in document resources" minToolsVersion="11.0"/>
+    </dependencies>
+    <scenes>
+        <scene sceneID="launch-scene">
+            <objects>
+                <viewController id="launch-controller" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="root">
+                        <rect key="frame" x="0" y="0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <view userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="cards" userLabel="List placeholders">
+                                <rect key="frame" x="16" y="60" width="361" height="392"/>
+                                <subviews>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="today" userLabel="Today row">
+                                        <rect key="frame" x="0" y="148" width="361" height="62"/>
+                                        <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="25">
+                                                <color key="backgroundColor" systemColor="secondarySystemGroupedBackgroundColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="today-icon" userLabel="Today badge">
+                                        <rect key="frame" x="16" y="163" width="32" height="32"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="16">
+                                                <color key="backgroundColor" red="0.86" green="0.39" blue="0.51" alpha="0.38" colorSpace="custom" customColorSpace="sRGB"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="today-name" userLabel="Today title">
+                                        <rect key="frame" x="60" y="173" width="92" height="12"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="6">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="lists-title" userLabel="Section heading">
+                                        <rect key="frame" x="16" y="244" width="72" height="9"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="4.5">
+                                                <color key="backgroundColor" systemColor="tertiaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="lists" userLabel="List rows">
+                                        <rect key="frame" x="0" y="268" width="361" height="124"/>
+                                        <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="25">
+                                                <color key="backgroundColor" systemColor="secondarySystemGroupedBackgroundColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="list-icon" userLabel="First badge">
+                                        <rect key="frame" x="16" y="283" width="32" height="32"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="16">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="list-name" userLabel="First list name">
+                                        <rect key="frame" x="60" y="293" width="108" height="12"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="6">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="divider" userLabel="Row divider">
+                                        <rect key="frame" x="20" y="329" width="325" height="1"/>
+                                        <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="0">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="other-icon" userLabel="Second badge">
+                                        <rect key="frame" x="16" y="345" width="32" height="32"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="16">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="other-name" userLabel="Second list name">
+                                        <rect key="frame" x="60" y="355" width="78" height="12"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="6">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                    <searchBar contentMode="redraw" searchBarStyle="minimal" id="native-search" userInteractionEnabled="NO">
+                                        <rect key="frame" x="-8" y="44" width="377" height="56"/>
+                                        <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
+                                        <textInputTraits key="textInputTraits"/>
+                                    </searchBar>
+                                    <button userInteractionEnabled="NO" contentMode="scaleToFill" id="search-hint" userLabel="Search placeholder">
+                                        <rect key="frame" x="40" y="71" width="92" height="10"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                        <buttonConfiguration key="configuration" style="plain" cornerStyle="fixed">
+                                            <backgroundConfiguration key="background" cornerRadius="5">
+                                                <color key="backgroundColor" systemColor="quaternaryLabelColor"/>
+                                            </backgroundConfiguration>
+                                        </buttonConfiguration>
+                                    </button>
+                                </subviews>
+                            </view>
+                            <navigationBar id="top-tools" contentMode="scaleToFill" userInteractionEnabled="NO" translatesAutoresizingMaskIntoConstraints="NO">
+                                <rect key="frame" x="0" y="59" width="393" height="44"/>
+                                <items>
+                                    <navigationItem id="tools-navigation-item">
+                                        <barButtonItem key="rightBarButtonItem" image="ellipsis" catalog="system" id="list-options"/>
+                                    </navigationItem>
+                                </items>
+                                <color key="tintColor" systemColor="secondaryLabelColor"/>
+                            </navigationBar>
+                            <toolbar id="bottom-tools" contentMode="scaleToFill" userInteractionEnabled="NO" translatesAutoresizingMaskIntoConstraints="NO">
+                                <rect key="frame" x="10" y="776" width="371" height="48"/>
+                                <items>
+                                    <barButtonItem systemItem="flexibleSpace" id="bottom-space"/>
+                                    <barButtonItem systemItem="add" id="new-reminder"/>
+                                </items>
+                                <color key="tintColor" systemColor="secondaryLabelColor"/>
+                            </toolbar>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="safe"/>
+                        <color key="backgroundColor" systemColor="systemGroupedBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="cards" firstAttribute="top" secondItem="safe" secondAttribute="top" id="art-top" constant="1"/>
+                            <constraint firstItem="cards" firstAttribute="leading" secondItem="safe" secondAttribute="leading" constant="16" id="left-inset"/>
+                            <constraint firstAttribute="trailing" secondItem="cards" secondAttribute="trailing" constant="16" id="right-inset" firstItem="safe"/>
+                            <constraint firstItem="cards" firstAttribute="height" constant="392" id="art-height"/>
+                            <constraint firstItem="top-tools" firstAttribute="leading" id="top-tools-leading" secondItem="safe" secondAttribute="leading"/>
+                            <constraint firstItem="top-tools" firstAttribute="trailing" id="top-tools-trailing" secondItem="safe" secondAttribute="trailing"/>
+                            <constraint firstItem="top-tools" firstAttribute="top" id="top-tools-top" secondItem="safe" secondAttribute="top"/>
+                            <constraint firstItem="top-tools" firstAttribute="height" id="top-tools-height" constant="44"/>
+                            <constraint firstItem="bottom-tools" firstAttribute="leading" id="bottom-tools-leading" secondItem="safe" secondAttribute="leading" constant="10"/>
+                            <constraint firstItem="bottom-tools" firstAttribute="trailing" id="bottom-tools-trailing" secondItem="safe" secondAttribute="trailing" constant="-12"/>
+                            <constraint firstItem="bottom-tools" firstAttribute="bottom" id="bottom-tools-bottom" secondItem="safe" secondAttribute="bottom" constant="6" priority="999"/>
+                            <constraint firstItem="bottom-tools" firstAttribute="height" id="bottom-tools-height" constant="48"/>
+                            <constraint firstItem="bottom-tools" firstAttribute="bottom" relation="lessThanOrEqual" secondItem="root" secondAttribute="bottom" id="bottom-tools-onscreen"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="first-responder" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+    </scenes>
+    <resources>
+        <systemColor name="secondarySystemGroupedBackgroundColor">
+            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
+        <systemColor name="systemGroupedBackgroundColor">
+            <color red="0.949" green="0.949" blue="0.969" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+        <systemColor name="quaternaryLabelColor">
+            <color red="0.235" green="0.235" blue="0.263" alpha="0.18" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+        <systemColor name="tertiaryLabelColor">
+            <color red="0.235" green="0.235" blue="0.263" alpha="0.3" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+        <image name="ellipsis" catalog="system" width="128" height="124"/>
+        <systemColor name="secondaryLabelColor">
+            <color red=".235" green=".235" blue=".263" alpha=".6" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+    </resources>
+</document>

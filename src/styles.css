@@ -415,7 +415,7 @@ h3 {
   right: 0;
   bottom: 0;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   max-width: 640px;
   margin: 0 auto;
@@ -426,13 +426,10 @@ h3 {
   -webkit-backdrop-filter: blur(20px);
 }
 
-.bottom-bar .new {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--link);
-  font-weight: 600;
+.new-reminder {
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
 }
 
 .plus {
@@ -1920,25 +1917,11 @@ html[data-navigation="pop"]::view-transition-new(page) {
     bottom: 0;
     margin-top: auto;
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     padding: 12px 0;
     background: var(--bg);
     border-top: 0.5px solid var(--line);
-  }
-
-  .sidebar-actions .new {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 36px;
-    color: var(--link);
-    font-weight: 600;
-  }
-
-  .sidebar-actions button {
-    font-size: 15px;
-    white-space: nowrap;
   }
 
   /* The list or day showing beside the sidebar, highlighted across the whole row. */

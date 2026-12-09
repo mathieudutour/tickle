@@ -18,10 +18,11 @@ import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { EmptyState } from "../components/Art";
-import { Icon } from "../components/Icon";
+import { Icon, RowIcon } from "../components/Icon";
 import { ListEditor } from "../components/ListEditor";
 import { NewReminderSheet } from "../components/NewReminderSheet";
 import { WhoAmIBanner } from "../components/People";
+import { Sheet, SheetHeader } from "../components/Sheet";
 import { ReminderRow } from "../components/ReminderRow";
 import { statusLabel } from "../components/Sharing";
 import { useUi } from "../components/UiProvider";
@@ -70,10 +71,44 @@ export function Home({
     });
   };
 
+  const openListEditor = () =>
+    openSheet((close) => (
+      <ListEditor onClose={close} onCreated={(id) => navigate({ name: "list", id })} />
+    ));
+
+  const openOptions = () =>
+    openSheet((close) => (
+      <Sheet onClose={close} labelledBy="home-options-title">
+        <div className="in menu">
+          <SheetHeader id="home-options-title" title="Options des listes" onClose={close} />
+          <button className="menu-item" onClick={openListEditor}>
+            <RowIcon name="plus" color="pink" />
+            Ajouter une liste
+          </button>
+          <button
+            className="menu-item"
+            onClick={() => {
+              close();
+              setEditing(true);
+            }}
+          >
+            <RowIcon name="pencil" color="blue" />
+            Modifier
+          </button>
+          <a className="menu-item" href={hrefOf({ name: "settings" })} onClick={close}>
+            <RowIcon name="gear" color="gray" />
+            Réglages et partage
+          </a>
+        </div>
+      </Sheet>
+    ));
+
   const actions = (
     <footer className={sidebar ? "sidebar-actions" : "bottom-bar"}>
       <button
-        className="new"
+        className="icon-button new-reminder"
+        aria-label="Nouveau rappel"
+        title="Nouveau rappel"
         onClick={() =>
           openSheet((close) => (
             <NewReminderSheet
@@ -84,20 +119,7 @@ export function Home({
           ))
         }
       >
-        <span className="plus" aria-hidden="true">
-          <Icon name="plus" />
-        </span>
-        Nouveau rappel
-      </button>
-      <button
-        className="link-button"
-        onClick={() =>
-          openSheet((close) => (
-            <ListEditor onClose={close} onCreated={(id) => navigate({ name: "list", id })} />
-          ))
-        }
-      >
-        Ajouter une liste
+        <Icon name="plus" />
       </button>
     </footer>
   );
@@ -106,19 +128,20 @@ export function Home({
     <div className={`home${dragging ? " dragging" : ""}`}>
       <Header
         actions={
-          <>
-            <a
-              className="icon-button"
-              href={hrefOf({ name: "settings" })}
-              aria-label="Réglages et partage"
-              title="Réglages et partage"
-            >
-              <Icon name="gear" />
-            </a>
-            <button className="link-button" onClick={() => setEditing(!editing)}>
-              {editing ? "OK" : "Modifier"}
+          editing ? (
+            <button className="link-button" onClick={() => setEditing(false)}>
+              OK
             </button>
-          </>
+          ) : (
+            <button
+              className="icon-button"
+              onClick={openOptions}
+              aria-label="Options des listes"
+              title="Options des listes"
+            >
+              <Icon name="ellipsis" />
+            </button>
+          )
         }
       >
         <input

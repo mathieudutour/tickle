@@ -64,6 +64,7 @@ test("keyboard: arrows, Space, ⌥↓, ⌫ and Escape", async ({ page }) => {
 });
 
 test("other sheets open as dialogs in the middle", async ({ page }) => {
+  await page.getByRole("button", { name: "Options des listes" }).click();
   await page.getByRole("button", { name: "Ajouter une liste" }).click();
   const box = (await page.locator(".sheet").boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(540);
